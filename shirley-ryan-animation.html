@@ -168,9 +168,9 @@ body.embed .caption{min-height:6.4em}
         <rect x="690" y="440" width="260" height="130" rx="8" fill="#fbf7ee" stroke="#2f9e5b" stroke-width="2"/>
         <text x="820" y="472" class="fl" font-size="13" font-weight="600" fill="#2f9e5b" text-anchor="middle" letter-spacing=".06em">PREDICTED 6-MINUTE WALK</text>
         <text id="num" x="820" y="530" class="fn" font-size="44" font-weight="500" fill="#2b2a28" text-anchor="middle">0 m</text>
-        <text x="820" y="556" class="fl" font-size="12" fill="#857d70" text-anchor="middle">illustrative participant</text>
+        <text x="820" y="556" class="fl" font-size="12" fill="#857d70" text-anchor="middle">simulated participant</text>
         <g id="fn" opacity="0">
-          <text x="820" y="598" class="fl" font-size="13" fill="#2b2a28" text-anchor="middle">typical error ≈ 23.6 m, under the 44 m MCID</text>
+          <text x="820" y="598" class="fl" font-size="13" fill="#2b2a28" text-anchor="middle">typical error under the 44 m MCID</text>
         </g>
       </g>
 
@@ -179,17 +179,17 @@ body.embed .caption{min-height:6.4em}
         <path d="M560 580L686 580" fill="none" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah-ink)"/>
         <rect x="690" y="430" width="260" height="262" rx="8" fill="#fbf7ee" stroke="#2b2a28" stroke-width="1.6"/>
         <text x="820" y="462" class="fl" font-size="14" font-weight="600" fill="#2b2a28" text-anchor="middle" letter-spacing=".06em">STROKE VS. HEALTHY</text>
-        <text x="820" y="480" class="fl" font-size="11.5" fill="#857d70" text-anchor="middle">mean persistence landscapes</text>
+        <text x="820" y="480" class="fl" font-size="11.5" fill="#857d70" text-anchor="middle">simulated persistence landscapes</text>
         <line x1="708" y1="584" x2="932" y2="584" stroke="#2b2a28" stroke-width="1.4"/>
         <path id="cmpH" fill="none" stroke="#1d4f91" stroke-width="2.6" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
         <path id="cmpS" fill="none" stroke="#e0457b" stroke-width="2.6" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
         <g id="cmpTxt" opacity="0">
           <line x1="708" y1="604" x2="726" y2="604" stroke="#1d4f91" stroke-width="2.6"/>
-          <text x="732" y="608" class="fl" font-size="12" fill="#2b2a28">healthy (n = 78): higher peak</text>
+          <text x="732" y="608" class="fl" font-size="12" fill="#2b2a28">healthy: higher peak</text>
           <line x1="708" y1="624" x2="726" y2="624" stroke="#e0457b" stroke-width="2.6"/>
-          <text x="732" y="628" class="fl" font-size="12" fill="#2b2a28">stroke (n = 33): lower peak, longer tail</text>
+          <text x="732" y="628" class="fl" font-size="12" fill="#2b2a28">stroke: lower peak, longer tail</text>
           <text x="820" y="660" class="fn" font-size="12" fill="#2b2a28" text-anchor="middle">permutation test on grand means</text>
-          <text x="820" y="678" class="fn" font-size="12" fill="#2b2a28" text-anchor="middle">p &lt; 0.0001 · L₂ = 0.278</text>
+          <text x="820" y="678" class="fn" font-size="12" fill="#2b2a28" text-anchor="middle">significant difference</text>
         </g>
       </g>
     </g>
@@ -241,7 +241,7 @@ const MODES = {
       'Each loop’s birth and death become a peak placed at its midlife, as tall as its half-persistence. I computed a landscape for every window, padded with zero-persistence features, and averaged them to one landscape per participant.',
       'I sampled the averaged landscape into 50 bins and combined them with about 520 IMU-derived features used in prior models.',
       'A random forest regressor, evaluated with leave-one-out cross-validation across the 33-participant stroke cohort.',
-      'Adding the landscapes brought LOOCV error to 23.6 m (r² = 0.80), about 1 m better than IMU features alone and below the 44 m MCID for subacute stroke. The IMU features still carry most of the predictive weight.'
+      'Adding the landscapes lowered leave-one-out error slightly compared with IMU features alone, and the typical error stayed below the 44 m MCID for subacute stroke. The IMU features still carry most of the predictive weight.'
     ]
   },
   healthy: {
@@ -254,7 +254,7 @@ const MODES = {
       'Here the filtration finds one large loop that is born early and survives a long time. That long life is what a periodic gait looks like in topology.',
       'So the healthy landscape has a higher persistence peak.',
       'The landscape is sampled into the same 50 bins.',
-      'Mean landscapes, stroke (n = 33) vs. healthy controls (n = 78): healthy gait has higher persistence peaks, and stroke has a longer tail from late-born outlier loops. A permutation test found a significant difference (p < 0.0001, L₂ = 0.278).'
+      'Mean landscapes, stroke (n = 33) vs. healthy controls (n = 78): healthy gait has higher persistence peaks, and stroke has a longer tail from late-born outlier loops. A permutation test found a significant difference. The curves drawn here are simulated.'
     ]
   }
 };
