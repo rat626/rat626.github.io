@@ -102,6 +102,7 @@ a{color:inherit}
 .small h3{margin:8px 0 10px;font:500 18px/1.35 var(--sans)}
 .small p{margin:0;font-size:14.5px;color:#4a463f}
 .small .tag{display:inline-block;margin-top:14px;font:500 12px var(--mono);color:var(--muted)}
+.small .more{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-weight:600}
 @media (max-width:900px){.grid{grid-template-columns:1fr;gap:28px}.small{transform:none !important}}
 
 /* interests */
@@ -201,10 +202,11 @@ a:focus-visible,.btn:focus-visible{outline:3px solid var(--sig);outline-offset:2
     </article>
     <article class="paper small">
       <span class="tape" aria-hidden="true"></span>
-      <p class="eyebrow">Personal project · 2026–present</p>
-      <h3>Clicky: a Chrome extension that remembers what I read and connects it to the question I’m working on.</h3>
-      <p>It clusters saved web captures by topic and answers questions about them with an LLM. “Journeys” links sources to a research question.</p>
-      <span class="tag">Chrome extension · LLM</span>
+      <p class="eyebrow">SHP × Sensor Bio hackathon · Dec 2026</p>
+      <h3>Circadian Fingerprint: 2 pm isn’t the same time for every body, so I mapped the day by each person’s own clock.</h3>
+      <p>Using wearable data from 8 people, I estimated each person’s circadian rhythm from their heart rate, then applied Mapper, a topology method, to see which body states show up when. Built with Claude Code.</p>
+      <span class="tag">Python · KeplerMapper · TDA</span>
+      <p class="more"><a href="https://rat626.github.io/Circadian-Fingerprint/" target="_blank" rel="noopener">Demo (sample data) ↗</a><a href="https://github.com/rat626/Circadian-Fingerprint" target="_blank" rel="noopener">Code ↗</a></p>
     </article>
   </section>
 
