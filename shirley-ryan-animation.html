@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gait Topology Explainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --desk:#eadfca; --paper:#fbf7ee; --ink:#2b2a28; --muted:#857d70; --rule:#d9cfbd; --sig:#e0457b;
+  --f-title:'IBM Plex Sans',system-ui,sans-serif; --f-body:'IBM Plex Sans',system-ui,sans-serif;
+  --f-label:'IBM Plex Sans',system-ui,sans-serif; --f-num:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--desk);color:var(--ink);font-family:var(--f-body);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px}
+.card{width:100%;max-width:1000px;background:var(--paper);border-radius:4px;padding:14px 16px 18px;position:relative;transform:rotate(-.35deg);
+  box-shadow:0 2px 0 rgba(80,60,20,.06),0 18px 40px -12px rgba(80,55,15,.35)}
+.pin{position:absolute;top:-9px;left:50%;width:18px;height:18px;border-radius:50%;transform:translateX(-50%);
+  background:radial-gradient(circle at 35% 35%,#ff8fb1,#c2185b 70%);box-shadow:0 3px 4px rgba(0,0,0,.25)}
+svg{display:block;width:100%;height:auto}
+.ft{font-family:var(--f-title)} .fl{font-family:var(--f-label)} .fn{font-family:var(--f-num)}
+.hd{padding:10px 4px 12px}
+.eyebrow{margin:0;font:600 12px var(--f-label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.headline{margin:6px 0 0;font:500 25px/1.3 var(--f-label);letter-spacing:-.01em;max-width:44ch}
+@media (max-width:640px){.headline{font-size:20px}}
+.top{display:flex;justify-content:flex-start;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 4px 0}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 13px;font:600 11.5px var(--f-title);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:2px 4px 0}
+.play{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps button{border:1.5px solid var(--rule);border-radius:999px;padding:6px 11px;font:600 11px var(--f-title);letter-spacing:.06em;text-transform:uppercase;background:transparent;color:var(--muted);cursor:pointer}
+.steps button[aria-current="step"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.caption{font-family:var(--f-body);font-size:15.5px;line-height:1.6;margin:10px 4px 0;min-height:4.4em;max-width:78ch}
+button:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+@media (max-width:640px){.caption{font-size:15px}}
+body.embed{padding:0;background:transparent;min-height:0;display:block}
+body.embed .card{transform:none;box-shadow:none;background:transparent;padding:0;max-width:none}
+body.embed .pin,body.embed .hd{display:none}
+body.embed .caption{min-height:6.4em}
+</style>
+</head>
+<body>
+<div class="card">
+  <span class="pin" aria-hidden="true"></span>
+  <header class="hd">
+    <p class="eyebrow">Shirley Ryan AbilityLab · Research intern, summer 2026</p>
+    <h2 class="headline">Stroke changes the shape of a walk. I measured that shape to help predict how far patients can walk.</h2>
+  </header>
+  <div class="top">
+    <div class="seg" role="group" aria-label="Who is walking">
+      <button data-mode="stroke" aria-pressed="true">Patients with subacute stroke</button>
+      <button data-mode="healthy" aria-pressed="false">Healthy control</button>
+    </div>
+  </div>
+
+  <svg id="scene" viewBox="0 36 1000 836" role="img" aria-labelledby="svgTitle svgDesc">
+    <title id="svgTitle">Topological biomarkers of gait, from IMU data to a predicted 6-minute walk</title>
+    <desc id="svgDesc">Seen in 3D from behind the paretic side, a patient with subacute stroke walks with IMUs on the pelvis and paretic shank; the hip hikes and the paretic foot swings out in an arc traced on the floor. Sliding gait windows become 4D point clouds of pelvis rotation and shank acceleration. A Vietoris–Rips filtration finds loops; each loop's birth and death become a persistence landscape, averaged per participant. 50 landscape bins join about 520 IMU-derived features in a random forest that predicts 6-minute walk distance. Healthy controls show one large, long-lived loop and a higher landscape peak.</desc>
+    <defs>
+      <marker id="ah-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <marker id="ah-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#2f9e5b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <marker id="ah-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1d4f91" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <linearGradient id="accGrad" x1="0" x2="1">
+        <stop offset="0" stop-color="rgb(59,15,112)"/><stop offset=".25" stop-color="rgb(140,41,129)"/>
+        <stop offset=".5" stop-color="rgb(222,73,104)"/><stop offset=".75" stop-color="rgb(247,132,78)"/>
+        <stop offset="1" stop-color="rgb(236,170,50)"/>
+      </linearGradient>
+      <clipPath id="filtClip"><rect x="661" y="111" width="288" height="258" rx="5"/></clipPath>
+    </defs>
+
+    <g id="all">
+            
+      <!-- sliding-window strip -->
+      <g id="gS" opacity="0" transform="translate(0 44)">
+        <path id="strip" fill="none" stroke="#e0457b" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect id="winRect" y="450" height="50" rx="4" fill="#e0457b" fill-opacity=".1" stroke="#e0457b" stroke-width="1.5" stroke-dasharray="4 3" opacity="0"/>
+        <text id="winTag" y="444" class="fl" font-size="12" font-weight="600" fill="#e0457b" opacity="0">sliding window</text>
+        <text x="40" y="524" class="fl" font-size="13" fill="#857d70">pelvis rotation across the walk</text>
+      </g>
+
+      <!-- attractor -->
+      <g id="g2" opacity="0">
+        <path id="streamP" fill="none" stroke="#e0457b" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 8"/>
+        <path id="streamS" fill="none" stroke="#e0457b" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 8"/>
+        <text x="360" y="110" class="fl" font-size="14" font-weight="600" fill="#e0457b" letter-spacing=".04em">4D ATTRACTOR</text>
+        <text x="362" y="400" class="fl" font-size="12.5" fill="#857d70">axes: pelvis gyro X, Y, Z</text>
+        <g id="axes"></g>
+        <g id="attrLines"></g>
+        <rect x="362" y="376" width="80" height="6" rx="3" fill="url(#accGrad)"/>
+        <text id="accLbl" x="450" y="383" class="fl" font-size="12.5" fill="#857d70">paretic shank acceleration</text>
+        <path d="M616 236L656 236" fill="none" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+        <text x="628" y="222" class="fl" font-size="12" fill="#857d70" text-anchor="middle">1 window</text>
+      </g>
+
+      <!-- walker -->
+      <g id="g1" opacity="0">
+        <g id="floor"></g>
+        <path id="footLoop" fill="none" stroke="#2b2a28" stroke-width="1.4" stroke-dasharray="3 4" opacity=".5"/>
+        <path id="footSwing" fill="none" stroke="#2b2a28" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+        <line id="hipRef" stroke="#2b2a28" stroke-width="1.4" stroke-dasharray="3 4" opacity=".7"/>
+        <g id="walker"></g>
+        <text id="lblPelvis" class="fl" font-size="12.5" fill="#e0457b" text-anchor="end">pelvis IMU</text>
+        <text id="imuSText" class="fl" font-size="12.5" fill="#e0457b">paretic shank IMU</text>
+        <text id="lblHip" class="fl" font-size="14" font-weight="600" fill="#2b2a28">hip hiking</text>
+        <text id="lblFoot" class="fl" font-size="14" font-weight="600" fill="#2b2a28">circumduction</text>
+        <text x="40" y="430" class="fl" font-size="13" fill="#857d70">walking 10 m · paretic foot’s path traced on the floor</text>
+      </g>
+
+      <!-- filtration -->
+      <g id="g3" opacity="0">
+        <text x="660" y="100" class="fl" font-size="14" font-weight="600" fill="#1d4f91" letter-spacing=".04em">VIETORIS–RIPS FILTRATION</text>
+        <text x="874" y="132" class="fl" font-size="12" fill="#1d4f91" text-anchor="end">ball radius</text>
+        <line x1="882" y1="128" x2="936" y2="128" stroke="#d9cfbd" stroke-width="4" stroke-linecap="round"/>
+        <line id="rBar" x1="882" y1="128" x2="882" y2="128" stroke="#1d4f91" stroke-width="4" stroke-linecap="round"/>
+        <rect x="660" y="110" width="290" height="260" rx="6" fill="none" stroke="#d9cfbd" stroke-width="1.5"/>
+        <g clip-path="url(#filtClip)">
+          <g id="balls"></g>
+          <g id="edges"></g>
+          <g id="loops"></g>
+          <g id="pts"></g>
+          <g id="loopTags"></g>
+        </g>
+        <path d="M676 386C652 440 632 480 608 500" fill="none" stroke="#1d4f91" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+      </g>
+
+      <!-- landscape -->
+      <g id="g4" opacity="0" transform="translate(0 72)">
+        <text x="350" y="414" class="fl" font-size="14" font-weight="600" fill="#e0457b" letter-spacing=".04em">PERSISTENCE LANDSCAPE</text>
+        <line x1="350" y1="510" x2="600" y2="510" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="350" y1="510" x2="350" y2="420" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round"/>
+        <g id="binTicks"></g>
+        <text x="600" y="530" class="fn" font-size="11" fill="#857d70" text-anchor="end">midlife (b+d)/2 →</text>
+        <text x="0" y="0" class="fn" font-size="11" fill="#857d70" text-anchor="middle" transform="translate(338 466) rotate(-90)">(d−b)/2</text>
+        <line id="sweep" y1="418" y2="510" stroke="#1d4f91" stroke-width="1.2" stroke-dasharray="3 3" opacity="0"/>
+        <g id="winLs"></g>
+        <g id="bars"></g>
+        <g id="tents"></g>
+        <path id="avgFill" fill="#e0457b" opacity="0"/>
+        <path id="avgPath" fill="none" stroke="#e0457b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+      </g>
+
+      <!-- features -->
+      <g id="g5" opacity="0" transform="translate(0 112)">
+        <g id="vec"></g>
+        <text x="340" y="566" class="fl" font-size="12" font-weight="600" fill="#857d70" text-anchor="end" letter-spacing=".06em">FEATURES</text>
+        <text x="448" y="592" class="fl" font-size="11.5" fill="#e0457b" text-anchor="middle">50 landscape bins</text>
+        <g id="imuBlock">
+          <g id="imuCells"></g>
+          <text x="610" y="592" class="fl" font-size="11.5" fill="#857d70" text-anchor="middle">~520 IMU features</text>
+        </g>
+      </g>
+
+      <!-- forest -->
+      <g id="g6" opacity="0" transform="translate(0 132)">
+        <g id="forest"></g>
+        <text x="356" y="652" class="fl" font-size="13" font-weight="600" fill="#2f9e5b" text-anchor="end" letter-spacing=".06em">RANDOM FOREST</text>
+        <text id="avgTxt" x="480" y="722" class="fl" font-size="14" font-weight="600" fill="#2f9e5b" text-anchor="middle" opacity="0">trees average their guesses</text>
+      </g>
+
+      <!-- prediction -->
+      <g id="g7" opacity="0" transform="translate(0 92)">
+        <path d="M590 760C668 760 664 560 688 516" fill="none" stroke="#2f9e5b" stroke-width="1.8" stroke-dasharray="5 5" stroke-linecap="round" marker-end="url(#ah-green)"/>
+        <rect x="690" y="440" width="260" height="130" rx="8" fill="#fbf7ee" stroke="#2f9e5b" stroke-width="2"/>
+        <text x="820" y="472" class="fl" font-size="13" font-weight="600" fill="#2f9e5b" text-anchor="middle" letter-spacing=".06em">PREDICTED 6-MINUTE WALK</text>
+        <text id="num" x="820" y="530" class="fn" font-size="44" font-weight="500" fill="#2b2a28" text-anchor="middle">0 m</text>
+        <text x="820" y="556" class="fl" font-size="12" fill="#857d70" text-anchor="middle">illustrative participant</text>
+        <g id="fn" opacity="0">
+          <text x="820" y="598" class="fl" font-size="13" fill="#2b2a28" text-anchor="middle">typical error ≈ 23.6 m, under the 44 m MCID</text>
+        </g>
+      </g>
+
+      <!-- healthy comparison -->
+      <g id="g8" opacity="0" transform="translate(0 92)">
+        <path d="M560 580L686 580" fill="none" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+        <rect x="690" y="430" width="260" height="262" rx="8" fill="#fbf7ee" stroke="#2b2a28" stroke-width="1.6"/>
+        <text x="820" y="462" class="fl" font-size="14" font-weight="600" fill="#2b2a28" text-anchor="middle" letter-spacing=".06em">STROKE VS. HEALTHY</text>
+        <text x="820" y="480" class="fl" font-size="11.5" fill="#857d70" text-anchor="middle">mean persistence landscapes</text>
+        <line x1="708" y1="584" x2="932" y2="584" stroke="#2b2a28" stroke-width="1.4"/>
+        <path id="cmpH" fill="none" stroke="#1d4f91" stroke-width="2.6" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+        <path id="cmpS" fill="none" stroke="#e0457b" stroke-width="2.6" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+        <g id="cmpTxt" opacity="0">
+          <line x1="708" y1="604" x2="726" y2="604" stroke="#1d4f91" stroke-width="2.6"/>
+          <text x="732" y="608" class="fl" font-size="12" fill="#2b2a28">healthy (n = 78): higher peak</text>
+          <line x1="708" y1="624" x2="726" y2="624" stroke="#e0457b" stroke-width="2.6"/>
+          <text x="732" y="628" class="fl" font-size="12" fill="#2b2a28">stroke (n = 33): lower peak, longer tail</text>
+          <text x="820" y="660" class="fn" font-size="12" fill="#2b2a28" text-anchor="middle">permutation test on grand means</text>
+          <text x="820" y="678" class="fn" font-size="12" fill="#2b2a28" text-anchor="middle">p &lt; 0.0001 · L₂ = 0.278</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+
+  <div class="bar">
+    <button class="play" id="play" aria-label="Pause">
+      <svg id="icoPause" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg>
+      <svg id="icoPlay" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" style="display:none"><path d="M3 1.5L12.5 7L3 12.5Z" fill="currentColor"/></svg>
+    </button>
+    <ol class="steps" id="steps"></ol>
+  </div>
+  <p class="caption" id="cap" aria-live="polite"></p>
+</div>
+
+<script>
+(() => {
+let offscreen = false;
+addEventListener('message', e => { if (e.data && e.data.type === 'anim-vis') offscreen = !e.data.on; });
+if (new URLSearchParams(location.search).has('embed')) {
+  document.body.classList.add('embed');
+  const post = () => parent.postMessage({ type: 'anim-h', h: Math.ceil(document.querySelector('.card').getBoundingClientRect().height) + 4 }, '*');
+  new ResizeObserver(post).observe(document.body); addEventListener('load', post);
+}
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const clear = id => { const g = $(id); while (g.firstChild) g.removeChild(g.firstChild); return g; };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const eout = x => 1 - Math.pow(1 - x, 3);
+const D = Math.PI / 180;
+const C = { body: '#3a78d4', far: '#8db4e8', dark: '#1d4f91', ball: '#7fb3e3', sig: '#e0457b', model: '#2f9e5b', ink: '#2b2a28', muted: '#857d70', paper: '#fbf7ee', imu: '#b9b0a0' };
+
+let seed = 11;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const noise = n => { const k = Array.from({ length: n }, () => rnd() * 2 - 1); return x => { const i = Math.floor(x), f = x - i, a = k[((i % n) + n) % n], b = k[(((i + 1) % n) + n) % n], u = (1 - Math.cos(f * Math.PI)) / 2; return a + (b - a) * u; }; };
+
+// ================= config =================
+const MODES = {
+  stroke: {
+    S: [0, 3.2, 7.2, 11.6, 14.8, 17, 19.4, 24.4],
+    groups: { gS: [1, 4], g1: [1, 2], g2: [2, 4], g3: [3, 4], g4: [3, 5], g5: [5, 6], g6: [6, 7], g7: [7, 7], g8: null },
+    steps: ['Walk', 'Sliding windows', 'Filtration', 'Landscape', 'Features', 'Forest', 'Prediction'],
+    caps: [
+      'Patients with subacute stroke at Shirley Ryan AbilityLab walked 10 meters wearing IMUs on the pelvis and the paretic shank, and I analyzed that data. Their compensation is three-dimensional: the hip hikes, and the stiff paretic leg swings out and around in an arc (circumduction) to clear the floor.',
+      'I filtered and resampled the signals, then used a sliding window to segment the walk into gait windows. Each window becomes a 4D point cloud: pelvis rotation in X, Y, and Z, plus paretic shank acceleration (color).',
+      'A Vietoris–Rips filtration grows a ball around every point. When the balls close a ring, a loop (an H₁ feature) is born, and when the ring fills in, the loop dies. Stroke windows form several small, localized loops rather than one large one.',
+      'Each loop’s birth and death become a peak placed at its midlife, as tall as its half-persistence. I computed a landscape for every window, padded with zero-persistence features, and averaged them to one landscape per participant.',
+      'I sampled the averaged landscape into 50 bins and combined them with about 520 IMU-derived features used in prior models.',
+      'A random forest regressor, evaluated with leave-one-out cross-validation across the 33-participant stroke cohort.',
+      'Adding the landscapes brought LOOCV error to 23.6 m (r² = 0.80), about 1 m better than IMU features alone and below the 44 m MCID for subacute stroke. The IMU features still carry most of the predictive weight.'
+    ]
+  },
+  healthy: {
+    S: [0, 3.2, 7.2, 11.6, 14.8, 17, 22],
+    groups: { gS: [1, 4], g1: [1, 2], g2: [2, 4], g3: [3, 4], g4: [3, 5], g5: [5, 6], g6: null, g7: null, g8: [6, 6] },
+    steps: ['Walk', 'Sliding windows', 'Filtration', 'Landscape', 'Features', 'Compare'],
+    caps: [
+      'Healthy controls were recorded with the same IMU setup. Their hips stay level, and each foot swings straight forward.',
+      'Same sliding windows, same 4D point clouds. The attractor retraces one large, repeating loop.',
+      'Here the filtration finds one large loop that is born early and survives a long time. That long life is what a periodic gait looks like in topology.',
+      'So the healthy landscape has a higher persistence peak.',
+      'The landscape is sampled into the same 50 bins.',
+      'Mean landscapes, stroke (n = 33) vs. healthy controls (n = 78): healthy gait has higher persistence peaks, and stroke has a longer tail from late-born outlier loops. A permutation test found a significant difference (p < 0.0001, L₂ = 0.278).'
+    ]
+  }
+};
+
+// ================= data =================
+const NPT = 520, RMAX = .66, YMAX = .28, NSMP = 100, NB = 8, WW = .22, WPOS = [0, .19, .39, .58, .78], WFIX = 2;
+function ring(cx, cy, rx, ry, n, jit) {
+  const p = [], r0 = rnd() * 6.28;
+  for (let i = 0; i < n; i++) { const a = r0 + i / n * 2 * Math.PI + (rnd() - .5) * .3; p.push([cx + rx * Math.cos(a) + (rnd() - .5) * jit, cy + ry * Math.sin(a) + (rnd() - .5) * jit]); }
+  return { pts: p, cx, cy };
+}
+function loopStats({ pts, cx, cy }) {
+  const s = pts.slice().sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+  let g = 0;
+  for (let i = 0; i < s.length; i++) { const a = s[i], b = s[(i + 1) % s.length]; g = Math.max(g, Math.hypot(a[0] - b[0], a[1] - b[1])); }
+  const R = s.reduce((m, p) => m + Math.hypot(p[0] - cx, p[1] - cy), 0) / s.length;
+  const b = g / 2, d = Math.max(R * .92, b + .02);
+  return { ring: s, b, d };
+}
+const lam = pairs => { const ys = []; for (let s = 0; s <= NSMP; s++) { const x = s / NSMP * RMAX; let v = 0; pairs.forEach(([b, d]) => { v = Math.max(v, Math.min(x - b, d - x)); }); ys.push(Math.max(0, v)); } return ys; };
+
+function makeData(mode) {
+  seed = mode === 'stroke' ? 11 : 29;
+  const nx = noise(48), ny = noise(48), nz = noise(48), na = noise(48);
+  const PTS = [];
+  for (let i = 0; i < NPT; i++) {
+    const t = i / (NPT - 1) * 6 * 2 * Math.PI;
+    if (mode === 'stroke') {
+      // tangled, jagged and non-repeating: weak stride rhythm, fast noise, per-sample jitter, occasional outlier spikes
+      const j = () => (rnd() - .5) * .45, spike = rnd() < .025 ? 1 : 0, sp = () => spike * (rnd() - .3) * 2.2;
+      PTS.push([
+        .45 * Math.sin(t) + .6 * nx(t * 3.1) + .3 * nx(t * 7.3 + 9) + j() + sp(),
+        .4 * Math.cos(t * 1.3 + .7) + .6 * ny(t * 2.7) + .3 * ny(t * 6.1 + 5) + j() + sp(),
+        .35 * Math.sin(2 * t + 1.2) + .65 * nz(t * 2.4) + .3 * nz(t * 6.7 + 3) + j() + sp(),
+        clamp(.35 + .5 * Math.abs(na(t * 2.3)) + spike * .5 + (rnd() - .5) * .25)]);
+    }
+    else PTS.push([
+      Math.cos(t) * (1 + .06 * nx(t)),
+      .55 * Math.sin(2 * t + .4) + .05 * ny(t * 2),
+      .85 * Math.sin(t + .6) + .25 * Math.sin(2 * t) + .05 * nz(t * 2),
+      clamp(.5 + .4 * Math.sin(2 * t + 1) + .1 * na(t))]);
+  }
+  // scale by the 97th percentile so outlier spikes don't shrink the main tangle
+  const mags = PTS.flatMap(p => [Math.abs(p[0]), Math.abs(p[1]), Math.abs(p[2])]).sort((a, b) => a - b);
+  const m = mags[Math.floor(mags.length * .97)];
+  PTS.forEach(p => { for (let k = 0; k < 3; k++) p[k] = Math.max(-1.3, Math.min(1.3, p[k] / m)); });
+
+  let rings, strays;
+  if (mode === 'stroke') {
+    // several localized loops: one medium, one micro, one sparse late-born outlier
+    rings = [ring(-.42, .3, .4, .34, 13, .06), ring(.45, .45, .2, .18, 7, .04), ring(.1, -.52, .42, .3, 7, .06)];
+    strays = [[-.85, -.2], [-.7, -.62], [.78, -.1], [.85, .82], [-.15, .86], [.68, -.8], [.05, .2], [.62, .08], [-.9, .75]];
+  } else {
+    rings = [ring(-.08, -.05, .72, .56, 18, .06), ring(.66, .72, .15, .13, 7, .03)];
+    strays = [[-.85, .78], [.88, -.72], [-.82, -.84], [.18, .86]];
+  }
+  const loops = rings.map(loopStats);
+  const pts = rings.flatMap(r => r.pts).concat(strays);
+  const base = loops.map(l => [l.b, l.d]);
+  const wins = WPOS.map((_, k) => lam(k === WFIX ? base : base.map(([b, d]) => [b * (1 + (rnd() - .5) * .3), d * (1 + (rnd() - .5) * .24)])));
+  const avg = wins[0].map((_, s) => wins.reduce((a, ys) => a + ys[s], 0) / wins.length);
+  const binV = [...Array(NB)].map((_, j) => { const a = Math.round(j * NSMP / NB), b = Math.round((j + 1) * NSMP / NB); let s = 0; for (let i = a; i <= b; i++) s += avg[i]; return s / (b - a + 1); });
+  return { PTS, pts, loops, base, wins, avg, binV };
+}
+const DATA = { stroke: makeData('stroke'), healthy: makeData('healthy') };
+
+// ================= landscape geometry =================
+const LX0 = 350, LX1 = 600, LB = 510, LH = 88;
+const lx = r => LX0 + (LX1 - LX0) * r / RMAX, ly = v => LB - Math.min(v, YMAX) / YMAX * LH;
+const lpath = ys => ys.map((v, s) => `${s ? 'L' : 'M'}${lx(s / NSMP * RMAX).toFixed(1)} ${ly(v).toFixed(1)}`).join('');
+for (let j = 0; j <= NB; j++) { const x = LX0 + (LX1 - LX0) * j / NB; el('line', { x1: x, y1: LB, x2: x, y2: LB + 6, stroke: C.sig, 'stroke-width': 1.4, 'stroke-linecap': 'round' }, $('binTicks')); }
+
+(() => {
+  const cx0 = 708, cx1 = 932, cb = 584, ch = 90;
+  const p = ys => ys.map((v, s) => `${s ? 'L' : 'M'}${(cx0 + (cx1 - cx0) * s / NSMP).toFixed(1)} ${(cb - Math.min(v, YMAX) / YMAX * ch).toFixed(1)}`).join('');
+  $('cmpH').setAttribute('d', p(DATA.healthy.avg));
+  $('cmpS').setAttribute('d', p(DATA.stroke.avg));
+})();
+
+// ================= walker: 3D, rear three-quarter view from the paretic side =================
+const L1 = 52, L2 = 52, HH = 17, FT = 16, OMEGA = 2 * Math.PI / 1.15;
+const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vmul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], vnorm = a => vmul(a, 1 / Math.hypot(a[0], a[1], a[2]));
+// world: x = patient's left, y = up, z = walking direction. The camera sits behind and to the patient's right (paretic side).
+const CAM = (() => {
+  const az = 27 * D, elv = 20 * D, dist = 560, T = [0, 92, 30];
+  const Cp = [-dist * Math.sin(az) * Math.cos(elv), T[1] + dist * Math.sin(elv), T[2] - dist * Math.cos(az) * Math.cos(elv)];
+  const f = vnorm(vsub(T, Cp)), r = vnorm(vcross(f, [0, 1, 0])), u = vcross(r, f);
+  return { Cp, f, r, u, F: 600, SX: 160, SY: 246 };
+})();
+const P3 = p => { const v = vsub(p, CAM.Cp), z = vdot(v, CAM.f); return [CAM.SX + CAM.F * vdot(v, CAM.r) / z, CAM.SY - CAM.F * vdot(v, CAM.u) / z, CAM.F / z]; };
+const K0 = P3([0, 92, 30])[2];
+
+function leg3(phi, A, K, abd, side) {
+  const th = A * D * Math.sin(phi), kf = K * D * Math.pow(Math.max(0, Math.cos(phi + Math.PI / 4)), 2), ts = th - kf;
+  const sb = Math.sin(abd) * side, cb = Math.cos(abd);
+  const knee = vmul([sb, -cb * Math.cos(th), cb * Math.sin(th)], L1);
+  const ank = vadd(knee, vmul([sb, -cb * Math.cos(ts), cb * Math.sin(ts)], L2));
+  const pa = ts * .35;
+  return { knee, ank, toe: vadd(ank, [0, FT * Math.sin(pa) - 2, FT * Math.cos(pa)]), heel: vadd(ank, [0, -3, -4]) };
+}
+function pose(t, stroke) {
+  const ph = OMEGA * t, pL = ph, pR = ph + Math.PI;
+  const swL = Math.max(0, Math.cos(pL)), swR = Math.max(0, Math.cos(pR));
+  const psi = stroke ? 9 * D * Math.pow(swR, 1.2) : 2.5 * D * (swR - swL);   // + = paretic (right) hip hikes
+  const sway = stroke ? 6 * swR - 3 * swL : 5 * (swR - swL);                   // weight shifts over the stance leg
+  const L = leg3(pL, 24, 60, 0, 1);
+  const R = stroke ? leg3(pR, 16, 8, 26 * D * Math.pow(swR, 1.3), -1) : leg3(pR, 24, 60, 0, -1);
+  const hl = [HH * Math.cos(psi), -HH * Math.sin(psi), 0], hr = [-HH * Math.cos(psi), HH * Math.sin(psi), 0];
+  const low = Math.min(...[L.ank, L.toe, L.heel].map(p => p[1] + hl[1]), ...[R.ank, R.toe, R.heel].map(p => p[1] + hr[1]));
+  const Pc = [sway, 3 - low, 0];
+  const hipL = vadd(Pc, hl), hipR = vadd(Pc, hr);
+  const neck = vadd(Pc, [10 * Math.sin(psi), 72, 0]);
+  const tl = Math.sin(-psi * .5) * 22;
+  const sL = vadd(neck, [22, -6 - tl, 0]), sR = vadd(neck, [-22, -6 + tl, 0]);
+  const aSw = (s, side, phase) => { const a = 18 * D * Math.sin(phase); const e = vadd(s, vmul([.08 * side, -Math.cos(a), Math.sin(a)], 30)); return [s, e, vadd(e, vmul([.02 * side, -Math.cos(a + .25), Math.sin(a + .25)], 27))]; };
+  let armR;
+  if (stroke) { const e = vadd(sR, vmul([-.1, -.99, .08], 28)); armR = [sR, e, vadd(e, vmul([.3, .15, .94], 22))]; }   // paretic arm held flexed
+  else armR = aSw(sR, -1, pR + Math.PI);
+  const kR = vadd(hipR, R.knee), aR = vadd(hipR, R.ank);
+  return {
+    Pc, hipL, hipR, neck, sL, sR, head: vadd(neck, [0, 20, 0]),
+    legL: [hipL, vadd(hipL, L.knee), vadd(hipL, L.ank)], footL: [vadd(hipL, L.heel), vadd(hipL, L.toe)],
+    legR: [hipR, kR, aR], footR: [vadd(hipR, R.heel), vadd(hipR, R.toe)],
+    armL: aSw(sL, 1, pL + Math.PI), armR,
+    imuP: vadd(Pc, [0, 2, -12]), imuS: vadd(vmul(vadd(kR, aR), .5), [-5, 0, 0])
+  };
+}
+
+const Wg = $('walker');
+const wpath = (c, w) => el('path', { fill: 'none', stroke: c, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-w': w }, Wg);
+const wk = {
+  armL: wpath(C.far, 5), legL: wpath(C.far, 6), footL: wpath('#6f93c9', 7),
+  torso: wpath(C.body, 6), pelvis: wpath(C.dark, 6), shoulders: wpath(C.body, 6), neck: wpath(C.body, 5),
+  head: el('circle', { fill: C.paper, stroke: C.body }, Wg),
+  legR: wpath(C.body, 6.5), footR: wpath(C.dark, 7.5), armR: wpath(C.body, 5.5),
+  pulseP: el('circle', { fill: 'none', stroke: C.sig, 'stroke-width': 2 }, Wg), imuP: el('rect', { rx: 2, fill: C.sig }, Wg),
+  pulseS: el('circle', { fill: 'none', stroke: C.sig, 'stroke-width': 2 }, Wg), imuS: el('rect', { rx: 2, fill: C.sig }, Wg)
+};
+const poly = (e, pts) => {
+  const q = pts.map(P3);
+  e.setAttribute('d', q.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(''));
+  e.setAttribute('stroke-width', (+e.getAttribute('data-w') * q.reduce((a, p) => a + p[2], 0) / q.length / K0).toFixed(2));
+};
+const floorLines = [...Array(11)].map(() => el('line', { stroke: C.muted, 'stroke-width': 1.1 }, $('floor')));
+[-95, 95].forEach(x => { const a = P3([x, 0, -110]), b = P3([x, 0, 250]); el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: C.muted, 'stroke-width': 1.1, opacity: .3 }, $('floor')); });
+const place = (id, p, dx, dy) => { const s = P3(p); $(id).setAttribute('x', (s[0] + dx).toFixed(1)); $(id).setAttribute('y', (s[1] + dy).toFixed(1)); };
+place('lblHip', [-30, 104, 0], 30, 4); place('imuSText', [-30, 52, 0], 26, 4); place('lblFoot', [-55, 0, 20], 18, 16); place('lblPelvis', [22, 106, -12], -16, 4);
+
+// paretic foot's path traced on the floor: solid with arrow = swing, dashed = stance
+function footLoop(stroke) {
+  const trace = from => { const q = []; for (let i = 0; i <= 48; i++) { const phR = from + Math.PI * i / 48; const a = pose((phR - Math.PI) / OMEGA, stroke).legR[2]; q.push(P3([a[0], 0, a[2]])); } return q.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(''); };
+  $('footSwing').setAttribute('d', trace(-Math.PI / 2));
+  $('footLoop').setAttribute('d', trace(Math.PI / 2));
+}
+
+let imuPos = { p: [0, 0], s: [0, 0] };
+function renderWalker(t, stroke) {
+  const off = (t * 190) % 36;
+  floorLines.forEach((l, k) => {
+    const z = -74 + k * 36 - off, a = P3([-95, 0, z]), b = P3([95, 0, z]);
+    l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]);
+    l.setAttribute('opacity', (z < -110 || z > 250 ? 0 : .42 * (1 - (z + 110) / 420)).toFixed(3));
+  });
+  const q = pose(t, stroke);
+  poly(wk.armL, q.armL); poly(wk.legL, q.legL); poly(wk.footL, q.footL);
+  poly(wk.torso, [q.Pc, q.neck]); poly(wk.pelvis, [q.hipL, q.hipR]); poly(wk.shoulders, [q.sL, q.sR]); poly(wk.neck, [q.neck, vadd(q.neck, [0, 7, 0])]);
+  const h = P3(q.head);
+  wk.head.setAttribute('cx', h[0]); wk.head.setAttribute('cy', h[1]); wk.head.setAttribute('r', 14 * h[2] / K0); wk.head.setAttribute('stroke-width', 5 * h[2] / K0);
+  poly(wk.legR, q.legR); poly(wk.footR, q.footR); poly(wk.armR, q.armR);
+  const pp = P3(q.imuP), ps = P3(q.imuS);
+  const box = (r, p, w, hh) => { r.setAttribute('width', w * p[2] / K0); r.setAttribute('height', hh * p[2] / K0); r.setAttribute('x', p[0] - w * p[2] / K0 / 2); r.setAttribute('y', p[1] - hh * p[2] / K0 / 2); };
+  box(wk.imuP, pp, 15, 9); box(wk.imuS, ps, 11, 15);
+  const fr = (t * 1.3) % 1;
+  [[wk.pulseP, pp], [wk.pulseS, ps]].forEach(([c, p], i) => { const u = (fr + i * .5) % 1; c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); c.setAttribute('r', 7 + 12 * u); c.setAttribute('opacity', .55 * (1 - u)); });
+  const a = P3([q.Pc[0] + 34, q.Pc[1], 0]), b = P3([q.Pc[0] - 42, q.Pc[1], 0]), hr = $('hipRef');
+  hr.setAttribute('x1', a[0]); hr.setAttribute('y1', a[1]); hr.setAttribute('x2', b[0]); hr.setAttribute('y2', b[1]);
+  imuPos = { p: [pp[0], pp[1]], s: [ps[0], ps[1]] };
+}
+
+// ================= attractor =================
+const AC = { x: 470, y: 240 }, AS = 84, EL = .42;
+const STOPS = [[59, 15, 112], [140, 41, 129], [222, 73, 104], [247, 132, 78], [236, 170, 50]];
+const col = v => { v = clamp(v) * (STOPS.length - 1); const i = Math.min(Math.floor(v), STOPS.length - 2), f = v - i, a = STOPS[i], b = STOPS[i + 1]; return `rgb(${a.map((c, k) => Math.round(c + (b[k] - c) * f)).join(',')})`; };
+const proj = (p, ang) => { const ca = Math.cos(ang), sa = Math.sin(ang); const X = p[0] * ca - p[1] * sa, Dp = p[0] * sa + p[1] * ca; return [AC.x + X * AS, AC.y - (p[2] * Math.cos(EL) + Dp * Math.sin(EL)) * AS]; };
+const AXES = [[[-1.15, 0, 0], [1.22, 0, 0], 'gyro X'], [[0, -1.15, 0], [0, 1.22, 0], 'gyro Y'], [[0, 0, -1.05], [0, 0, 1.25], 'gyro Z']];
+const axL = AXES.map(() => el('line', { stroke: C.ink, 'stroke-width': 1.2, opacity: .45, 'stroke-linecap': 'round' }, $('axes')));
+const axT = AXES.map(a => { const t = el('text', { class: 'fn', 'font-size': 11, fill: C.muted, 'text-anchor': 'middle' }, $('axes')); t.textContent = a[2]; return t; });
+const NCB = 14; let segBin = [], binOn = [], binOff = [];
+
+function renderAttractor(t, hl) {
+  const P = DATA[mode].PTS, ang = .5 + .2 * t;
+  AXES.forEach((a, i) => {
+    const s = proj(a[0], ang), e = proj(a[1], ang);
+    axL[i].setAttribute('x1', s[0]); axL[i].setAttribute('y1', s[1]); axL[i].setAttribute('x2', e[0]); axL[i].setAttribute('y2', e[1]);
+    const dx = e[0] - AC.x, dy = e[1] - AC.y, d = Math.hypot(dx, dy) || 1;
+    axT[i].setAttribute('x', e[0] + dx / d * 24); axT[i].setAttribute('y', e[1] + dy / d * 14 + 4);
+  });
+  const Q = P.map(p => proj(p, ang));
+  const on = Array.from({ length: NCB }, () => ''), off = Array.from({ length: NCB }, () => '');
+  for (let i = 0; i < NPT - 1; i++) {
+    const u = i / (NPT - 1), seg = 'M' + Q[i][0].toFixed(1) + ' ' + Q[i][1].toFixed(1) + 'L' + Q[i + 1][0].toFixed(1) + ' ' + Q[i + 1][1].toFixed(1);
+    if (!hl || (u >= hl[0] && u <= hl[1])) on[segBin[i]] += seg; else off[segBin[i]] += seg;
+  }
+  for (let b = 0; b < NCB; b++) {
+    binOn[b].setAttribute('d', on[b]); binOn[b].setAttribute('opacity', hl ? .95 : .9);
+    binOff[b].setAttribute('d', off[b]);
+  }
+}
+
+// ================= filtration =================
+const FC = { x: 805, y: 240 }, FS = 108;
+const fx = p => FC.x + p[0] * FS, fy = p => FC.y - p[1] * FS;
+let lastR = -1, edgePath = null, edgeN = -1, balls = [], edges = [], loopEls = [], tentEls = [], barEls = [], winEls = [], mainLoop = 0, tagBorn, tagDie;
+
+// ================= features + forest =================
+const VX = 352, VY = 548, CW = 24, CH = 26;
+let cells = [], dots = [], imuCells = [];
+const TC = [400, 480, 560], RY = 620, CY = 646, LY = 672, PICK = [[1, 2], [0, 1], [1, 3]], LEAF = [218, 251, 227];
+const trees = TC.map((cx, k) => {
+  const F = $('forest');
+  const root = [cx, RY], ch = [[cx - 22, CY], [cx + 22, CY]], lv = [[cx - 33, LY], [cx - 11, LY], [cx + 11, LY], [cx + 33, LY]];
+  const arrow = el('path', { d: `M500 598L${cx} ${RY - 10}`, fill: 'none', stroke: C.model, 'stroke-width': 1.6, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-dashoffset': 1 }, F);
+  [[root, ch[0]], [root, ch[1]], [ch[0], lv[0]], [ch[0], lv[1]], [ch[1], lv[2]], [ch[1], lv[3]]].forEach(([a, b]) => el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: C.model, 'stroke-width': 1.3, opacity: .4 }, F));
+  const [ci, li] = PICK[k];
+  const seg = (a, b) => el('path', { d: `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, fill: 'none', stroke: C.model, 'stroke-width': 3, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-dashoffset': 1 }, F);
+  const e1 = seg(root, ch[ci]), e2 = seg(ch[ci], lv[li]);
+  [root, ...ch, ...lv].forEach(p => el('circle', { cx: p[0], cy: p[1], r: 5, fill: C.paper, stroke: C.model, 'stroke-width': 1.6 }, F));
+  const hn = [root, ch[ci], lv[li]].map(p => el('circle', { cx: p[0], cy: p[1], r: 5, fill: C.model, opacity: 0 }, F));
+  const lab = el('text', { x: lv[li][0], y: LY + 22, class: 'fn', 'font-size': 12, fill: C.model, 'text-anchor': 'middle', opacity: 0 }, F);
+  lab.textContent = LEAF[k];
+  return { arrow, e1, e2, hn, lab };
+});
+// IMU feature cells (stroke model only)
+(() => {
+  const g = $('imuCells');
+  for (let j = 0; j < 4; j++) imuCells.push(el('rect', { x: 570 + j * 20, y: VY, width: 20, height: CH, fill: C.imu, 'fill-opacity': 0, stroke: C.ink, 'stroke-width': 1.3 }, g));
+  const dots3 = el('text', { x: 557, y: VY + 18, class: 'fn', 'font-size': 13, fill: C.muted, 'text-anchor': 'middle' }, g); dots3.textContent = '…';
+  const dots4 = el('text', { x: 660, y: VY + 18, class: 'fn', 'font-size': 13, fill: C.muted, 'text-anchor': 'start' }, g); dots4.textContent = '…';
+})();
+
+// ================= build per mode =================
+let mode = 'stroke';
+function build() {
+  const d = DATA[mode];
+  const gA = clear('attrLines');
+  segBin = []; for (let i = 0; i < NPT - 1; i++) segBin.push(Math.min(NCB - 1, Math.floor(clamp((d.PTS[i][3] + d.PTS[i + 1][3]) / 2) * NCB)));
+  const pathAttrs = b => ({ fill: 'none', stroke: col((b + .5) / NCB), 'stroke-width': 1.7, 'stroke-linecap': 'round' });
+  binOff = []; binOn = [];
+  for (let b = 0; b < NCB; b++) binOff.push(el('path', { ...pathAttrs(b), opacity: .07 }, gA));
+  for (let b = 0; b < NCB; b++) binOn.push(el('path', pathAttrs(b), gA));
+  lastR = -1;
+  $('strip').setAttribute('d', d.PTS.map((p, i) => `${i ? 'L' : 'M'}${(40 + 250 * i / (NPT - 1)).toFixed(1)} ${(475 - p[0] * 20).toFixed(1)}`).join(''));
+  $('winRect').setAttribute('width', WW * 250);
+  const gB = clear('balls'), gE = clear('edges'), gL = clear('loops'), gP = clear('pts'), gT = clear('loopTags');
+  balls = d.pts.map(p => el('circle', { cx: fx(p), cy: fy(p), r: 0, fill: C.ball, 'fill-opacity': .13 }, gB));
+  edges = [];
+  for (let i = 0; i < d.pts.length; i++) for (let j = i + 1; j < d.pts.length; j++) {
+    const dd = Math.hypot(d.pts[i][0] - d.pts[j][0], d.pts[i][1] - d.pts[j][1]);
+    if (dd <= 2 * RMAX) edges.push({ d: dd, s: `M${fx(d.pts[i]).toFixed(1)} ${fy(d.pts[i]).toFixed(1)}L${fx(d.pts[j]).toFixed(1)} ${fy(d.pts[j]).toFixed(1)}` });
+  }
+  edges.sort((a, b) => a.d - b.d);
+  edgePath = el('path', { fill: 'none', stroke: C.dark, 'stroke-width': .9, opacity: .26 }, gE); edgeN = -1;
+  loopEls = d.loops.map(l => {
+    const pts = l.ring.map(p => `${fx(p).toFixed(1)},${fy(p).toFixed(1)}`).join(' ');
+    return { line: el('polygon', { points: pts, fill: 'none', stroke: C.dark, 'stroke-width': 2.6, 'stroke-linejoin': 'round', opacity: 0 }, gL), fill: el('polygon', { points: pts, fill: C.dark, opacity: 0 }, gL), b: l.b, d: l.d };
+  });
+  d.pts.forEach(p => el('circle', { cx: fx(p), cy: fy(p), r: 3, fill: C.ink }, gP));
+  mainLoop = d.loops.reduce((bi, l, i, a) => (l.d - l.b > a[bi].d - a[bi].b ? i : bi), 0);
+  const top = d.loops[mainLoop].ring.reduce((a, p) => (p[1] > a[1] ? p : a));
+  tagBorn = el('text', { x: fx(top), y: fy(top) - 12, class: 'fl', 'font-size': 13, 'font-weight': 600, fill: C.dark, 'text-anchor': 'middle', opacity: 0 }, gT); tagBorn.textContent = 'loop born';
+  tagDie = el('text', { x: fx(top), y: fy(top) - 12, class: 'fl', 'font-size': 13, 'font-weight': 600, fill: C.dark, 'text-anchor': 'middle', opacity: 0 }, gT); tagDie.textContent = 'loop dies';
+  const gBr = clear('bars'); barEls = d.base.map(() => el('line', { stroke: C.dark, 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0 }, gBr));
+  const gTn = clear('tents'); tentEls = d.base.map(() => el('path', { fill: 'none', stroke: C.dark, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, gTn));
+  const gW = clear('winLs'); winEls = d.wins.map(ys => el('path', { d: lpath(ys), fill: 'none', stroke: C.sig, 'stroke-width': 1.2, opacity: 0 }, gW));
+  $('avgPath').setAttribute('d', lpath(d.avg));
+  $('avgFill').setAttribute('d', lpath(d.avg) + `L${LX1} ${LB}L${LX0} ${LB}Z`);
+  const gV = clear('vec'); cells = []; dots = [];
+  d.binV.forEach((v, j) => cells.push(el('rect', { x: VX + j * CW, y: VY, width: CW, height: CH, fill: C.sig, 'fill-opacity': 0, stroke: C.ink, 'stroke-width': 1.3 }, gV)));
+  d.binV.forEach((v, j) => dots.push({ c: el('circle', { r: 4, fill: C.sig, opacity: 0 }, gV), from: [LX0 + (LX1 - LX0) * (j + .5) / NB, ly(v) - 40], to: [VX + j * CW + CW / 2, VY + CH / 2] }));
+  const stroke = mode === 'stroke';
+  $('lblHip').textContent = stroke ? 'hip hiking' : 'level hips';
+  $('lblFoot').textContent = stroke ? 'circumduction' : 'straight swing';
+  footLoop(stroke);
+  $('imuBlock').style.display = stroke ? '' : 'none';
+  $('imuSText').textContent = stroke ? 'paretic shank IMU' : 'shank IMU';
+  $('accLbl').textContent = stroke ? 'paretic shank acceleration' : 'shank acceleration';
+  buildSteps();
+}
+
+// ================= render =================
+function level(id, t) {
+  const cfg = MODES[mode].groups[id], S = MODES[mode].S;
+  if (!cfg) return 0;
+  const start = S[cfg[0] - 1] - (cfg[0] > 1 ? .4 : 0);
+  if (t < start) return 0;
+  const o = clamp((t - start) / .5), end = S[cfg[1]], T = S[S.length - 1];
+  let l = 1;
+  if (t > end) l = 1 - .6 * clamp((t - end) / .5);
+  l += (1 - l) * clamp((t - (T - 3.2)) / .7);
+  return o * l;
+}
+
+function render(t) {
+  const M = MODES[mode], S = M.S, T = S[S.length - 1], stroke = mode === 'stroke', d = DATA[mode];
+  $('all').style.opacity = t < .3 ? t / .3 : t > T - .5 ? (T - t) / .5 : 1;
+  ['gS', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8'].forEach(g => $(g).setAttribute('opacity', level(g, t).toFixed(3)));
+
+  renderWalker(t, stroke);
+
+  const t2 = t - S[1], t3 = t - S[2], t4 = t - S[3];
+  let wfrac = null;
+  if (t2 >= 0 && t3 < 0) wfrac = .78 * ease(clamp(t2 / 3.6));
+  else if (t3 >= 0 && t4 < 0) wfrac = WPOS[WFIX];
+  else if (t4 >= 0 && t4 < 2.2) wfrac = WPOS[clamp(Math.floor((t4 - .2) / .4), 0, 4)];
+  $('winRect').setAttribute('x', 40 + (wfrac ?? 0) * 250);
+  $('winRect').setAttribute('opacity', wfrac == null ? 0 : 1);
+  $('winTag').setAttribute('x', 40 + (wfrac ?? 0) * 250);
+  $('winTag').setAttribute('opacity', wfrac == null ? 0 : 1);
+  if (t >= S[1] - .4) renderAttractor(t, wfrac == null ? null : [wfrac, wfrac + WW]);
+
+  const { p, s } = imuPos;
+  $('streamP').setAttribute('d', `M${p[0]} ${p[1]}C${p[0] + 90} ${p[1] - 100} 300 ${AC.y - 40} 368 ${AC.y - 14}`);
+  $('streamS').setAttribute('d', `M${s[0]} ${s[1]}C${s[0] + 50} ${s[1] - 120} 300 ${AC.y + 40} 372 ${AC.y + 18}`);
+  $('streamP').setAttribute('stroke-dashoffset', (-t * 36).toFixed(1));
+  $('streamS').setAttribute('stroke-dashoffset', (-t * 36).toFixed(1));
+
+  // filtration
+  const r = t3 < 0 ? 0 : RMAX * clamp((t3 - .1) / 4.0);
+  $('rBar').setAttribute('x2', (882 + 54 * r / RMAX).toFixed(1));
+  if (r !== lastR) {
+  lastR = r;
+  balls.forEach(b => b.setAttribute('r', (r * FS).toFixed(1)));
+  let n = 0; while (n < edges.length && edges[n].d <= 2 * r) n++;
+  if (n !== edgeN) { edgeN = n; let ed = ''; for (let i = 0; i < n; i++) ed += edges[i].s; edgePath.setAttribute('d', ed); }
+  loopEls.forEach(L => {
+    L.line.setAttribute('opacity', r >= L.b && r < L.d ? 1 : 0);
+    L.fill.setAttribute('opacity', r >= L.d ? (.3 * (1 - clamp((r - L.d) / .08))).toFixed(3) : 0);
+  });
+  const ML = loopEls[mainLoop];
+  if (ML) {
+    tagBorn.setAttribute('opacity', r >= ML.b && r < ML.d ? clamp((r - ML.b) / .02) * (1 - clamp((r - ML.b - .1) / .04)) : 0);
+    tagDie.setAttribute('opacity', r >= ML.d ? (1 - clamp((r - ML.d - .03) / .03)) : 0);
+  }
+  }
+
+  // landscape: a loop's lifespan grows as a bar while it is alive; when it dies, its peak rises at the midlife
+  const live = t3 >= 0 && t4 < 0, rr = t4 >= 0 ? RMAX : r;
+  $('sweep').setAttribute('x1', lx(r)); $('sweep').setAttribute('x2', lx(r));
+  $('sweep').setAttribute('opacity', live && r > 0 && r < RMAX ? .8 : 0);
+  d.base.forEach(([b, dd], i) => {
+    const bar = barEls[i], y = LB - 3 - 5 * i;
+    bar.setAttribute('x1', lx(b)); bar.setAttribute('x2', lx(Math.max(b, Math.min(rr, dd))));
+    bar.setAttribute('y1', y); bar.setAttribute('y2', y);
+    bar.setAttribute('opacity', t3 < 0 || rr <= b ? 0 : (t4 >= 0 ? .35 * (1 - clamp(t4 / .6)) : .9));
+    const g = rr >= dd ? eout(clamp((rr - dd) / .05)) : 0, m = (b + dd) / 2, h = (dd - b) / 2 * g;
+    tentEls[i].setAttribute('d', g > 0 ? `M${lx(b).toFixed(1)} ${LB}L${lx(m).toFixed(1)} ${ly(h).toFixed(1)}L${lx(dd).toFixed(1)} ${LB}` : '');
+    tentEls[i].setAttribute('opacity', t4 >= 2.0 ? .35 : 1);
+  });
+  winEls.forEach((w, k) => w.setAttribute('opacity', t4 < 0 ? 0 : (clamp((t4 - .2 - .4 * k) / .2) * (t4 > 2.2 ? .3 : .6)).toFixed(3)));
+  $('avgPath').setAttribute('stroke-dashoffset', 1 - ease(clamp((t4 - 2.1) / .7)));
+  $('avgFill').setAttribute('opacity', (.12 * clamp((t4 - 2.4) / .5)).toFixed(3));
+
+  // features
+  const t5 = t - S[4];
+  dots.forEach((dt, j) => {
+    const q = clamp((t5 - .12 * j) / .5), e = ease(q);
+    dt.c.setAttribute('cx', dt.from[0] + (dt.to[0] - dt.from[0]) * e);
+    dt.c.setAttribute('cy', dt.from[1] + (dt.to[1] - dt.from[1]) * e);
+    dt.c.setAttribute('opacity', q > 0 && q < 1 ? 1 : 0);
+    cells[j].setAttribute('fill-opacity', q >= 1 ? (.06 + .8 * clamp(d.binV[j] / (YMAX * .75))).toFixed(2) : 0);
+  });
+  imuCells.forEach((c, j) => c.setAttribute('fill-opacity', clamp((t5 - 1.2 - .15 * j) / .3) * (.35 + .15 * (j % 2))));
+
+  // forest / comparison
+  const t6 = t - S[5];
+  if (stroke) {
+    trees.forEach((tr, k) => {
+      const b = .5 + .35 * k;
+      tr.arrow.setAttribute('stroke-dashoffset', 1 - ease(clamp(t6 / .5)));
+      tr.e1.setAttribute('stroke-dashoffset', 1 - clamp((t6 - b) / .25));
+      tr.e2.setAttribute('stroke-dashoffset', 1 - clamp((t6 - b - .25) / .25));
+      tr.hn.forEach((c, i) => c.setAttribute('opacity', t6 > b + i * .25 ? 1 : 0));
+    });
+    $('avgTxt').setAttribute('opacity', clamp((t6 - 1.9) / .3));
+    const t7 = t - S[6];
+    $('num').textContent = Math.round(232 * eout(clamp((t7 - .4) / 1.2))) + ' m';
+    $('fn').setAttribute('opacity', clamp((t7 - 1.8) / .4));
+  } else {
+    $('cmpH').setAttribute('stroke-dashoffset', 1 - ease(clamp((t6 - .4) / 1)));
+    $('cmpS').setAttribute('stroke-dashoffset', 1 - ease(clamp((t6 - .9) / 1)));
+    $('cmpTxt').setAttribute('opacity', clamp((t6 - 1.9) / .4));
+  }
+
+  let k = 1; for (; k < S.length - 1; k++) if (t < S[k]) break;
+  setStage(Math.min(k, S.length - 1));
+}
+
+// ================= controls =================
+let stepBtns = [], shown = 0, t = 0, playing = true, last = null;
+function buildSteps() {
+  const ol = $('steps'); ol.innerHTML = ''; stepBtns = [];
+  MODES[mode].steps.forEach((name, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.textContent = name;
+    b.addEventListener('click', () => { const S = MODES[mode].S; t = playing ? S[i] + .01 : Math.min(S[i + 1] - .05, S[S.length - 1] - 1); });
+    li.appendChild(b); ol.appendChild(li); stepBtns.push(b);
+  });
+  shown = 0;
+}
+function setStage(k) {
+  if (k === shown) return; shown = k;
+  $('cap').textContent = MODES[mode].caps[k - 1];
+  stepBtns.forEach((b, i) => i === k - 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  if (mode === b.dataset.mode) return;
+  mode = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  build(); t = 0;
+}));
+const syncPlay = () => { $('icoPause').style.display = playing ? '' : 'none'; $('icoPlay').style.display = playing ? 'none' : ''; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
+$('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+
+build();
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; t = MODES[mode].S[MODES[mode].S.length - 1] - 1; }
+syncPlay();
+function frame(now) {
+  if (last == null) last = now;
+  if (offscreen) { last = now; requestAnimationFrame(frame); return; }
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (playing) { t += dt; const T = MODES[mode].S[MODES[mode].S.length - 1]; if (t >= T) t = 0; }
+  render(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

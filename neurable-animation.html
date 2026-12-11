@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auditory Attention Pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --desk:#eadfca; --paper:#fbf7ee; --ink:#2b2a28; --muted:#857d70; --rule:#d9cfbd; --sig:#e0457b;
+  --f-title:'IBM Plex Sans',system-ui,sans-serif; --f-body:'IBM Plex Sans',system-ui,sans-serif;
+  --f-label:'IBM Plex Sans',system-ui,sans-serif; --f-num:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--desk);color:var(--ink);font-family:var(--f-body);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px}
+body.embed{padding:0;background:transparent;min-height:0;display:block}
+body.embed .card{transform:none;box-shadow:none;background:transparent;padding:0;max-width:none}
+body.embed .pin,body.embed .hd{display:none}
+body.embed .caption{min-height:6.4em}
+.card{width:100%;max-width:1000px;background:var(--paper);border-radius:4px;padding:14px 16px 18px;position:relative;transform:rotate(.3deg);
+  box-shadow:0 2px 0 rgba(80,60,20,.06),0 18px 40px -12px rgba(80,55,15,.35)}
+.pin{position:absolute;top:-9px;left:50%;width:18px;height:18px;border-radius:50%;transform:translateX(-50%);
+  background:radial-gradient(circle at 35% 35%,#8fc1ff,#1d4f91 70%);box-shadow:0 3px 4px rgba(0,0,0,.25)}
+svg{display:block;width:100%;height:auto}
+.ft{font-family:var(--f-title)} .fl{font-family:var(--f-label)} .fn{font-family:var(--f-num)}
+.hd{padding:10px 4px 12px}
+.eyebrow{margin:0;font:600 12px var(--f-label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.headline{margin:6px 0 0;font:500 25px/1.3 var(--f-label);letter-spacing:-.01em;max-width:46ch}
+@media (max-width:640px){.headline{font-size:20px}}
+.top{display:flex;justify-content:flex-start;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 4px 0}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 13px;font:600 11.5px var(--f-title);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:2px 4px 0}
+.play{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps button{border:1.5px solid var(--rule);border-radius:999px;padding:6px 11px;font:600 11px var(--f-title);letter-spacing:.06em;text-transform:uppercase;background:transparent;color:var(--muted);cursor:pointer}
+.steps button[aria-current="step"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.caption{font-family:var(--f-body);font-size:15.5px;line-height:1.6;margin:10px 4px 0;min-height:4.4em;max-width:78ch}
+button:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+@media (max-width:640px){.caption{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="card">
+  <span class="pin" aria-hidden="true"></span>
+  <header class="hd">
+    <p class="eyebrow">Longhorn Neurotech · R&amp;D subsystem lead, 2025–present</p>
+    <h2 class="headline">Each ear hears a tone that pulses at its own rate. I’m building a pipeline to tell, from EEG in a pair of headphones, which one you’re paying attention to.</h2>
+  </header>
+  <div class="top">
+    <div class="seg" role="group" aria-label="Trial type">
+      <button data-mode="attn" aria-pressed="true">Attention · both ears</button>
+      <button data-mode="cal" aria-pressed="false">Calibration · one ear</button>
+    </div>
+  </div>
+
+  <svg id="scene" viewBox="0 22 1000 900" role="img" aria-labelledby="svgTitle svgDesc">
+    <title id="svgTitle">Auditory steady-state response pipeline for the Neurable MW75 Neuro headphones</title>
+    <desc id="svgDesc">A listener wears EEG headphones. The left ear hears a tone whose loudness wobbles 37 times a second and the right ear one that wobbles 43 times a second; the listener presses space when the attended ear's volume dips. The headphones' CSV, with a sample counter, and the lab GUI's XDF file, with event markers, are matched; samples go into a counter-indexed grid with gaps left empty, markers are placed on it, and trials with too much loss are dropped. A Lomb–Scargle spectrum shows peaks at 37 and 43 Hz. Planned next steps: CCA across the 12 channels, then a classifier for which ear is attended.</desc>
+    <defs>
+      <marker id="ah-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <marker id="ah-mut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#857d70" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <clipPath id="trClip"><rect id="trClipR" x="60" y="585" width="0" height="125"/></clipPath>
+      <clipPath id="lClip"><rect x="70" y="120" width="350" height="96"/></clipPath>
+      <clipPath id="rClip"><rect x="580" y="120" width="350" height="96"/></clipPath>
+    </defs>
+
+    <g id="all">
+      <!-- ============ 1 LISTEN ============ -->
+      <g id="g1">
+        <text x="40" y="50" class="ft" font-size="13" font-weight="600" letter-spacing="1.1" fill="#2b2a28">LISTEN</text>
+        <text x="40" y="68" class="fl" font-size="12" fill="#857d70">one trial · slowed down, not to scale</text>
+
+        <text x="500" y="50" class="ft" font-size="11.5" font-weight="600" letter-spacing="1" fill="#857d70" text-anchor="middle">NEURABLE MW75 NEURO</text>
+        <text x="500" y="66" class="fl" font-size="11.5" fill="#857d70" text-anchor="middle">12 EEG channels in the ear cushions</text>
+
+        <!-- tracks -->
+        <text x="70" y="98" class="ft" font-size="11.5" font-weight="600" letter-spacing="1" fill="#2b2a28">LEFT EAR</text>
+        <text id="lSub" x="70" y="114" class="fn" font-size="11.5" fill="#1d4f91">1250 Hz carrier · 37 Hz wobble</text>
+        <text x="930" y="98" class="ft" font-size="11.5" font-weight="600" letter-spacing="1" fill="#2b2a28" text-anchor="end">RIGHT EAR</text>
+        <text id="rSub" x="930" y="114" class="fn" font-size="11.5" fill="#b8325f" text-anchor="end">750 Hz carrier · 43 Hz wobble</text>
+        <line x1="70" y1="168" x2="420" y2="168" stroke="#d9cfbd" stroke-width="1"/>
+        <line x1="580" y1="168" x2="930" y2="168" stroke="#d9cfbd" stroke-width="1"/>
+        <g clip-path="url(#lClip)">
+          <path id="lEnv" fill="#3a78d4" fill-opacity=".14"/>
+          <path id="lWave" fill="none" stroke="#3a78d4" stroke-width="1.3"/>
+        </g>
+        <g clip-path="url(#rClip)">
+          <path id="rEnv" fill="#e0457b" fill-opacity=".13"/>
+          <path id="rWave" fill="none" stroke="#e0457b" stroke-width="1.3"/>
+        </g>
+        <g id="lDipTag" opacity="0"><path d="M0 -6 L-5 -14 L5 -14 Z" fill="#2b2a28"/><text y="-18" class="fl" font-size="11" fill="#2b2a28" text-anchor="middle">dip</text></g>
+        <g id="rDipTag" opacity="0"><path d="M0 -6 L-5 -14 L5 -14 Z" fill="#2b2a28"/><text y="-18" class="fl" font-size="11" fill="#2b2a28" text-anchor="middle">dip</text></g>
+
+        <!-- head + headphones -->
+        <path d="M444 158 C444 82 556 82 556 158" fill="none" stroke="#3d3b37" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="500" cy="168" r="46" fill="#fbf7ee" stroke="#2b2a28" stroke-width="2"/>
+        <circle cx="484" cy="162" r="3" fill="#2b2a28"/><circle cx="516" cy="162" r="3" fill="#2b2a28"/>
+        <path d="M486 184 Q500 194 514 184" fill="none" stroke="#2b2a28" stroke-width="2" stroke-linecap="round"/>
+        <rect id="cupL" x="428" y="134" width="26" height="68" rx="11" fill="#4a4844"/>
+        <rect id="cupR" x="546" y="134" width="26" height="68" rx="11" fill="#4a4844"/>
+        <g id="elecs"></g>
+
+        <text id="attnTag" x="500" y="234" class="ft" font-size="11.5" font-weight="600" letter-spacing="1" fill="#1d4f91" text-anchor="middle" opacity="0">← ATTEND LEFT</text>
+        <g id="key">
+          <rect id="keyR" x="455" y="242" width="90" height="26" rx="5" fill="#fbf7ee" stroke="#2b2a28" stroke-width="1.5"/>
+          <text id="keyT" x="500" y="259" class="fn" font-size="12" fill="#2b2a28" text-anchor="middle">space</text>
+        </g>
+        <text id="hitTag" x="556" y="260" class="fl" font-size="12" fill="#2f9e5b" opacity="0">✓ hit: left dip</text>
+        <text id="distTag" x="930" y="236" class="fl" font-size="12" fill="#b8325f" text-anchor="end" opacity="0">distractor dip · no press</text>
+        <text id="noPress" x="444" y="260" class="fl" font-size="12" fill="#857d70" text-anchor="end">press when the attended ear dips</text>
+
+        <!-- trial timeline -->
+        <g id="tl"></g>
+      </g>
+
+      <!-- ============ 2 RECORD ============ -->
+      <g id="g2">
+        <text x="40" y="346" class="ft" font-size="13" font-weight="600" letter-spacing="1.1" fill="#2b2a28">RECORD</text>
+        <text x="40" y="364" class="fl" font-size="12" fill="#857d70">two files per session</text>
+
+        <rect x="40" y="376" width="330" height="150" rx="5" fill="#fff" stroke="#d9cfbd"/>
+        <text x="56" y="398" class="ft" font-size="11.5" font-weight="600" letter-spacing="1" fill="#2b2a28">HEADPHONES → CSV</text>
+        <g id="csv"></g>
+        <text id="csvNote" x="56" y="516" class="fl" font-size="11.5" fill="#857d70">counter wraps at 256 · clock shifted Central → UTC</text>
+
+        <rect x="630" y="376" width="330" height="150" rx="5" fill="#fff" stroke="#d9cfbd"/>
+        <text x="646" y="398" class="ft" font-size="11.5" font-weight="600" letter-spacing="1" fill="#2b2a28">LAB GUI → XDF</text>
+        <text x="646" y="416" class="fl" font-size="11.5" fill="#857d70">marker stream</text>
+        <g id="xdf"></g>
+        <text x="646" y="516" class="fl" font-size="11.5" fill="#857d70">+ EEG stream (same signal, no counter)</text>
+
+        <g id="hm"></g>
+        <text x="500" y="392" class="fl" font-size="11.5" fill="#857d70" text-anchor="middle">XDF EEG vs. CSV EEG</text>
+        <text id="hmTag" x="500" y="512" class="fn" font-size="11.5" fill="#1d4f91" text-anchor="middle">diagonal r = 1.0</text>
+        <path d="M372 450 L428 450" stroke="#857d70" stroke-width="1.3" marker-end="url(#ah-mut)"/>
+        <path d="M628 450 L572 450" stroke="#857d70" stroke-width="1.3" marker-end="url(#ah-mut)"/>
+      </g>
+
+      <!-- ============ 3 SYNC ============ -->
+      <g id="g3">
+        <text x="40" y="566" class="ft" font-size="13" font-weight="600" letter-spacing="1.1" fill="#2b2a28">SYNC</text>
+        <text x="40" y="584" class="fl" font-size="12" fill="#857d70">one grid, indexed by the counter</text>
+        <g id="shades"></g>
+        <g id="gapCols"></g>
+        <g clip-path="url(#trClip)"><g id="traces"></g></g>
+        <g id="trLbl"></g>
+        <g id="mk"></g>
+        <g id="trialTags"></g>
+        <text id="rule" x="60" y="748" class="fn" font-size="11.5" fill="#2b2a28">keep a trial if &lt; 5% of samples lost and no gap &gt; 25 samples</text>
+      </g>
+
+      <!-- ============ 4 SPECTRUM ============ -->
+      <g id="g4">
+        <text x="600" y="566" class="ft" font-size="13" font-weight="600" letter-spacing="1.1" fill="#2b2a28">SPECTRUM</text>
+        <text x="600" y="584" class="fl" font-size="12" fill="#857d70">Lomb–Scargle per kept trial and channel · illustrative</text>
+        <g id="bands"></g>
+        <line x1="620" y1="712" x2="955" y2="712" stroke="#2b2a28" stroke-width="1.2"/>
+        <g id="sTicks"></g>
+        <path id="spec" fill="none" stroke="#2b2a28" stroke-width="1.6" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+        <g id="pkLbl"></g>
+        <text id="snrTxt" x="620" y="748" class="fn" font-size="11.5" fill="#2b2a28" opacity="0">SNR = peak ÷ mean power 1–3 Hz away</text>
+      </g>
+
+      <!-- ============ 5 CCA ============ -->
+      <g id="g5">
+        <text x="40" y="788" class="ft" font-size="13" font-weight="600" letter-spacing="1.1" fill="#2b2a28">CCA</text>
+        <rect x="76" y="775" width="94" height="18" rx="9" fill="none" stroke="#e0457b" stroke-width="1.3" stroke-dasharray="3 2.5"/>
+        <text x="123" y="788" class="ft" font-size="10" font-weight="600" letter-spacing=".9" fill="#b8325f" text-anchor="middle">IN PROGRESS</text>
+        <g id="chips"></g>
+        <text id="flagTxt" x="40" y="896" class="fl" font-size="11.5" fill="#857d70" opacity="0">peak-to-peak outlier channels set aside</text>
+        <g id="ccaLines"></g>
+        <rect x="350" y="800" width="290" height="80" rx="5" fill="#fff" stroke="#d9cfbd"/>
+        <path id="ccaRef" fill="none" stroke="#e0457b" stroke-width="1.6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+        <path id="ccaEeg" fill="none" stroke="#1d4f91" stroke-width="1.3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+        <text x="362" y="896" class="fl" font-size="11.5" fill="#1d4f91">mix of channels</text>
+        <text id="refLbl" x="628" y="896" class="fl" font-size="11.5" fill="#b8325f" text-anchor="end">37 Hz envelope</text>
+        <g id="rhoBars"></g>
+      </g>
+
+      <!-- ============ 6 CLASSIFY ============ -->
+      <g id="g6">
+        <path d="M770 840 L806 840" stroke="#857d70" stroke-width="1.3" marker-end="url(#ah-mut)"/>
+        <rect x="812" y="796" width="150" height="88" rx="6" fill="#fbf7ee" stroke="#2b2a28" stroke-width="1.4" stroke-dasharray="5 4"/>
+        <text x="887" y="818" class="ft" font-size="11" font-weight="600" letter-spacing="1" fill="#857d70" text-anchor="middle">ATTENDED EAR</text>
+        <text id="clsOut" x="887" y="852" class="ft" font-size="26" font-weight="600" fill="#1d4f91" text-anchor="middle" opacity="0">LEFT?</text>
+        <text x="887" y="874" class="ft" font-size="10" font-weight="600" letter-spacing=".9" fill="#b8325f" text-anchor="middle">PLANNED</text>
+      </g>
+    </g>
+  </svg>
+
+  <div class="bar">
+    <button class="play" id="play" aria-label="Pause">
+      <svg id="icoPause" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg>
+      <svg id="icoPlay" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" style="display:none"><path d="M3 1.5L12.5 7L3 12.5Z" fill="currentColor"/></svg>
+    </button>
+    <ol class="steps" id="steps"></ol>
+  </div>
+  <p class="caption" id="cap" aria-live="polite"></p>
+</div>
+
+<script>
+(() => {
+let offscreen = false;
+addEventListener('message', e => { if (e.data && e.data.type === 'anim-vis') offscreen = !e.data.on; });
+if (new URLSearchParams(location.search).has('embed')) {
+  document.body.classList.add('embed');
+  const post = () => parent.postMessage({ type: 'anim-h', h: Math.ceil(document.querySelector('.card').getBoundingClientRect().height) + 4 }, '*');
+  new ResizeObserver(post).observe(document.body); addEventListener('load', post);
+}
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const txt = (s, a, p) => { const e = el('text', a, p); e.textContent = s; return e; };
+const clear = id => { const g = $(id); while (g.firstChild) g.removeChild(g.firstChild); return g; };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const C = { blue: '#3a78d4', dark: '#1d4f91', sig: '#e0457b', sigD: '#b8325f', green: '#2f9e5b', red: '#c84a3a', ink: '#2b2a28', muted: '#857d70', rule: '#d9cfbd', paper: '#fbf7ee' };
+
+let seed = 7;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const noise = n => { const k = Array.from({ length: n }, () => rnd() * 2 - 1); return x => { const i = Math.floor(x), f = x - i, a = k[((i % n) + n) % n], b = k[(((i + 1) % n) + n) % n], u = (1 - Math.cos(f * Math.PI)) / 2; return a + (b - a) * u; }; };
+
+// ================= config =================
+const MODES = {
+  attn: {
+    S: [0, 8, 13, 18, 22.5, 27, 32],
+    groups: { g1: [1, 1], g2: [2, 2], g3: [3, 3], g4: [4, 4], g5: [5, 6], g6: [6, 6] },
+    steps: ['Listen', 'Record', 'Sync', 'Spectrum', 'CCA', 'Classify'],
+    codes: ['201', '202'],
+    caps: [
+      'Each ear hears its own tone through the MW75 Neuro: here a 1250 Hz carrier whose loudness wobbles 37 times a second on the left, and 750 Hz wobbling 43 times a second on the right. A short prime of the left tone says which ear to follow, and the listener presses space when that ear dips in volume. Dips in the other ear are distractors. I balanced dips across ears and conditions, and count hits and wrong presses.',
+      'Every session produces two files. The headphones export a CSV of 12 EEG channels with a sample counter, which shows exactly where Bluetooth dropped samples. The lab GUI saves an XDF with a marker stream (101 and 102 for one-ear calibration, 201 and 202 for attend left and right) plus its own copy of the EEG. After fixing the CSV’s clock offset, the two copies correlated at r = 1.0 channel by channel, so I keep the CSV’s counter and the XDF’s markers.',
+      'I place every sample into a grid by its counter and leave empty (NaN) slots where samples were lost, so time stays exact. Then I map each marker onto the grid with a timestamp search. A trial is kept only if it lost under 5% of its samples and no gap is longer than 25 samples.',
+      'For each kept trial and channel, I remove drift and compute a Lomb–Scargle spectrum, which works directly on unevenly spaced samples, so nothing is invented across the gaps. SNR is the power at 37 or 43 Hz divided by the average 1–3 Hz away. Peak-to-peak outliers flag noisy channels.',
+      'Next, CCA will weight the 12 channels into the one signal that best follows each tone’s 37 Hz or 43 Hz envelope. I used CCA in an earlier version of the pipeline to find the electrodes most correlated with the tones, and I’m rebuilding that step on the gap-aware data.',
+      'The goal is a binary classifier. If attention strengthens the response to the attended tone, comparing the 37 Hz and 43 Hz correlations should tell which ear someone is listening to. I haven’t built this part yet.'
+    ]
+  },
+  cal: {
+    S: [0, 7.5, 12.5, 17.5, 22, 27],
+    groups: { g1: [1, 1], g2: [2, 2], g3: [3, 3], g4: [4, 4], g5: [5, 5], g6: null },
+    steps: ['Listen', 'Record', 'Sync', 'Spectrum', 'CCA'],
+    codes: ['101', '102'],
+    caps: [
+      'Calibration comes first: one ear at a time, no dips. In a 101 trial only the left ear plays a tone whose loudness wobbles 37 times a second; in 102 the right ear plays 43 Hz. The auditory cortex follows that wobble. This is the auditory steady-state response (ASSR) the whole project measures.',
+      'Every session produces two files. The headphones export a CSV of 12 EEG channels with a sample counter, which shows exactly where Bluetooth dropped samples. The lab GUI saves an XDF with the trial markers plus its own copy of the EEG. After fixing the CSV’s clock offset, the two copies correlated at r = 1.0 channel by channel, so I keep the CSV’s counter and the XDF’s markers.',
+      'I place every sample into a grid by its counter and leave empty (NaN) slots where samples were lost. Markers go onto the grid with a timestamp search. A trial is kept only if it lost under 5% of its samples and no gap is longer than 25 samples.',
+      'With only the left ear playing, the spectrum should peak at 37 Hz and not at 43 Hz, which makes calibration the check that the headphones pick up the ASSR at all. Lomb–Scargle handles the uneven sampling, and SNR is the peak over its 1–3 Hz neighbours. So far I’ve measured SNR up to 3.08 at the target frequencies.',
+      'In an earlier version of the pipeline, I used CCA to find the electrodes whose activity was most correlated with the tones. I’m rebuilding that step on the gap-aware data.'
+    ]
+  }
+};
+let mode = 'attn';
+
+// ================= listen geometry =================
+const SPEED = 120, LX0 = 70, LX1 = 420, RX0 = 580, RX1 = 930, YC = 168, AMP = 27;
+const DIPLEN = .36, SLOW = 8;
+const TL = { x0: 300, x1: 700, y: 290, T: 7.4 };
+const SCHED = {
+  attn: { segs: [['rest', 0, 1], ['fixation', 1, 1.6], ['prime', 1.6, 2.8], ['', 2.8, 3.0], ['dichotic task · 6 s', 3.0, 7.4]],
+          L: tau => (tau >= 1.6 && tau < 2.8) || tau >= 3.0, R: tau => tau >= 3.0, dipsL: [4.4], dipsR: [5.7], mk: 3.0 },
+  cal:  { segs: [['rest', 0, 1], ['fixation', 1, 1.6], ['stimulation · 6 s', 1.6, 7.4]],
+          L: tau => tau >= 1.6, R: () => false, dipsL: [], dipsR: [], mk: 1.6 }
+};
+const dipAt = (tau, ds) => { let m = 1; for (const d of ds) if (tau >= d && tau < d + DIPLEN) m *= 1 - .5 * .5 * (1 - Math.cos(2 * Math.PI * (tau - d) / DIPLEN)); return m; };
+
+function wave(x0, x1, side, tt, fm, cpx, gate, dips) {
+  let w = '', up = '', dn = '';
+  for (let x = x0; x <= x1 + .01; x += .8) {
+    const dist = side === 'L' ? x1 - x : x - x0, tau = tt + dist / SPEED;
+    const env = gate(tau) ? (1 - Math.cos(2 * Math.PI * (fm / SLOW) * tau)) / 2 * dipAt(tau, dips) : 0;
+    const a = AMP * env, y = YC - a * Math.sin(2 * Math.PI * x / cpx);
+    w += (w ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    up += (up ? 'L' : 'M') + x.toFixed(1) + ' ' + (YC - a).toFixed(1);
+    dn = 'L' + x.toFixed(1) + ' ' + (YC + a).toFixed(1) + dn;
+  }
+  return [w, up + dn + 'Z'];
+}
+
+// ================= static builds =================
+let specPeaks = [];
+function build() {
+  const attn = mode === 'attn', M = MODES[mode], sc = SCHED[mode];
+  seed = 7;
+  // electrodes
+  const ge = clear('elecs');
+  for (const cx of [454, 546]) for (let i = 0; i < 6; i++) el('circle', { cx, cy: 142 + i * 10.4, r: 2.6, fill: '#7fd6a0', stroke: '#2b2a28', 'stroke-width': .6 }, ge);
+  $('rSub').textContent = attn ? '750 Hz carrier · 43 Hz wobble' : 'silent in a 101 trial';
+  $('lSub').textContent = '1250 Hz carrier · 37 Hz wobble';
+  $('noPress').textContent = attn ? 'press when the attended ear dips' : 'no dips, no presses in calibration';
+
+  // trial timeline
+  const tl = clear('tl'), X = s => TL.x0 + (TL.x1 - TL.x0) * s / TL.T;
+  sc.segs.forEach(([name, a, b], i) => {
+    const fill = name.startsWith('rest') ? '#e6dccb' : name.startsWith('fix') ? '#d6cfe9' : name.startsWith('prime') ? '#bcd3f1' : name ? (attn ? '#f3c8d6' : '#bcd3f1') : '#efe8db';
+    el('rect', { x: X(a), y: TL.y, width: X(b) - X(a) - 1, height: 9, fill }, tl);
+    if (name) txt(name, { x: (X(a) + X(b)) / 2, y: TL.y + 23, class: 'fl', 'font-size': 11, fill: C.muted, 'text-anchor': 'middle' }, tl);
+  });
+  el('line', { x1: X(sc.mk), y1: TL.y - 6, x2: X(sc.mk), y2: TL.y + 11, stroke: C.sig, 'stroke-width': 2 }, tl);
+  txt(M.codes[0], { x: X(sc.mk) + 4, y: TL.y - 1, class: 'fn', 'font-size': 11, fill: C.sigD }, tl);
+  el('line', { id: 'tlHead', x1: TL.x0, y1: TL.y - 3, x2: TL.x0, y2: TL.y + 12, stroke: C.ink, 'stroke-width': 2 }, tl);
+
+  // CSV table
+  const csv = clear('csv');
+  const cols = [['counter', 56], ['Ch1', 134], ['Ch2', 190], ['…', 238], ['Ch12', 270]];
+  cols.forEach(([s, x]) => txt(s, { x, y: 418, class: 'fn', 'font-size': 11, fill: C.muted }, csv));
+  const ctr = [254, 255, 0, 3, 4];
+  ctr.forEach((c, i) => {
+    const g = el('g', { class: 'csvRow', opacity: 0 }, csv), y = 436 + i * 14.5;
+    if (c === 3) { el('rect', { x: 50, y: y - 11, width: 312, height: 14, fill: '#fbe1ea' }, g); txt('← 1, 2 lost', { x: 306, y, class: 'fl', 'font-size': 11, fill: C.sigD }, g); }
+    txt(String(c), { x: 56, y, class: 'fn', 'font-size': 11, fill: C.ink }, g);
+    [134, 190, 270].forEach((x, k) => { if (c === 3 && k === 2) return; txt((rnd() * 40 - 20).toFixed(1), { x, y, class: 'fn', 'font-size': 11, fill: C.ink }, g); });
+    txt('…', { x: 238, y, class: 'fn', 'font-size': 11, fill: C.muted }, g);
+  });
+
+  // XDF markers
+  const xdf = clear('xdf');
+  const lines = attn
+    ? [['stage_start', 'main_fixation'], ['stage_start', 'main_target_prime'], ['xdf_trigger', '201'], ['stage_start', 'main_dichotic_task'], ['response', 'space']]
+    : [['stage_start', 'cal_rest'], ['stage_start', 'cal_fixation'], ['xdf_trigger', '101'], ['stage_start', 'cal_stimulation'], ['stage_end', 'cal_stimulation']];
+  lines.forEach(([a, b], i) => {
+    const g = el('g', { class: 'xdfRow', opacity: 0 }, xdf), y = 436 + i * 14.5;
+    txt(a, { x: 646, y, class: 'fn', 'font-size': 11, fill: C.muted }, g);
+    txt(b, { x: 756, y, class: 'fn', 'font-size': 11, fill: a === 'xdf_trigger' ? C.sigD : C.ink }, g);
+  });
+
+  // heatmap 14x14
+  const hm = clear('hm'), N = 14, cs = 6.6, hx = 500 - N * cs / 2, hy = 402;
+  for (let j = 0; j < N; j++) for (let c = 0; c < N; c++) {
+    const diag = j === c, v = diag ? 1 : (rnd() * .5 - .25);
+    const col = diag ? '#1d4f91' : v > 0 ? `rgba(200,74,58,${(v * 1.2).toFixed(2)})` : `rgba(58,120,212,${(-v * 1.2).toFixed(2)})`;
+    el('rect', { x: hx + c * cs, y: hy + j * cs, width: cs - .6, height: cs - .6, fill: diag ? C.paper : col, class: diag ? 'hmD' : 'hmO', 'data-i': j, opacity: diag ? 1 : 0 }, hm);
+  }
+  el('rect', { x: hx - 1, y: hy - 1, width: N * cs + 1.4, height: N * cs + 1.4, fill: 'none', stroke: C.rule }, hm);
+
+  // SYNC: traces with gaps
+  const gaps = [[172, 178], [252, 256], [404, 436]];
+  const inGap = x => gaps.some(([a, b]) => x >= a && x <= b);
+  const tr = clear('traces'), lbl = clear('trLbl');
+  [['Ch1', 612], ['Ch2', 640], ['Ch12', 690]].forEach(([name, y], k) => {
+    const nz = noise(60); let d = '', pen = false;
+    for (let x = 60; x <= 540; x += 1.5) {
+      if (inGap(x)) { pen = false; continue; }
+      const v = 7 * nz(x / 9 + k * 13) + 3.2 * Math.sin(x / 2.9 + k) + 2 * (rnd() - .5);
+      d += (pen ? 'L' : 'M') + x.toFixed(1) + ' ' + (y + v).toFixed(1); pen = true;
+    }
+    el('path', { d, fill: 'none', stroke: C.blue, 'stroke-width': 1.1 }, tr);
+    txt(name, { x: 56, y: y + 4, class: 'fn', 'font-size': 11, fill: C.muted, 'text-anchor': 'end' }, lbl);
+  });
+  txt('⋮', { x: 50, y: 668, class: 'fn', 'font-size': 12, fill: C.muted, 'text-anchor': 'middle' }, lbl);
+  const gc = clear('gapCols');
+  gaps.forEach(([a, b], i) => {
+    const g = el('g', { class: 'gapC', opacity: 0 }, gc);
+    el('rect', { x: a, y: 596, width: b - a, height: 108, fill: '#c9c1b2', 'fill-opacity': .55 }, g);
+    if (i !== 1) txt('NaN', { x: (a + b) / 2, y: 593, class: 'fn', 'font-size': 10, fill: C.muted, 'text-anchor': 'middle' }, g);
+  });
+  const sh = clear('shades'), mk = clear('mk'), tt = clear('trialTags');
+  const trials = [[104, 300, true], [330, 530, false]];
+  trials.forEach(([a, b, keep], i) => {
+    el('rect', { class: 'shade', x: a, y: 598, width: b - a, height: 106, fill: keep ? C.green : C.red, 'fill-opacity': 0 }, sh);
+    const g = el('g', { class: 'mkr' }, mk);
+    el('line', { x1: a, y1: 596, x2: a, y2: 706, stroke: C.sig, 'stroke-width': 2 }, g);
+    txt(M.codes[i], { x: a + 4, y: 605, class: 'fn', 'font-size': 11, fill: C.sigD }, g);
+    txt(keep ? 'kept' : 'dropped: gap > 25 samples', { class: 'trTag fl', x: a + 4, y: 724, 'font-size': 12, fill: keep ? C.green : C.red, opacity: 0, 'font-weight': 600 }, tt);
+  });
+
+  // SPECTRUM
+  const fx = f => 620 + (f - 30) / 20 * 335, py = p => 712 - p * 24;
+  const bands = clear('bands'), ticks = clear('sTicks'), pk = clear('pkLbl');
+  specPeaks = attn ? [[37, 3.3], [43, 2.7]] : [[37, 3.3]];
+  specPeaks.forEach(([f]) => {
+    [[f - 3, f - 1], [f + 1, f + 3]].forEach(([a, b]) => el('rect', { class: 'band', x: fx(a), y: 600, width: fx(b) - fx(a), height: 112, fill: '#d9cfbd', 'fill-opacity': .45, opacity: 0 }, bands));
+  });
+  [30, 37, 43, 50].forEach(f => { el('line', { x1: fx(f), y1: 712, x2: fx(f), y2: 717, stroke: C.ink }, ticks); txt(String(f), { x: fx(f), y: 730, class: 'fn', 'font-size': 11, fill: C.muted, 'text-anchor': 'middle' }, ticks); });
+  txt('Hz', { x: 955, y: 730, class: 'fn', 'font-size': 11, fill: C.muted, 'text-anchor': 'end' }, ticks);
+  const nz = noise(80); let d = '';
+  for (let f = 30; f <= 50.001; f += .05) {
+    let p = .55 + .18 * nz(f * 2.2) + .1 * Math.sin(f * 7.3) * nz(f);
+    for (const [c, h] of specPeaks) p += h * Math.exp(-Math.pow((f - c) / .16, 2));
+    d += (d ? 'L' : 'M') + fx(f).toFixed(1) + ' ' + py(p).toFixed(1);
+  }
+  $('spec').setAttribute('d', d);
+  specPeaks.forEach(([f, h]) => txt(`${f} Hz`, { class: 'pk fl', x: fx(f) + 6, y: py(h + .55) + 10, 'font-size': 12, 'font-weight': 600, fill: f === 37 ? C.dark : C.sigD, opacity: 0 }, pk));
+
+  // CCA chips
+  const ch = clear('chips'), cl = clear('ccaLines');
+  for (let i = 0; i < 12; i++) {
+    const r = Math.floor(i / 6), c = i % 6, x = 40 + c * 44, y = 806 + r * 34, bad = i === 6;
+    const g = el('g', { class: 'chip', opacity: 0, 'data-bad': bad ? 1 : 0 }, ch);
+    el('rect', { x, y, width: 38, height: 24, rx: 4, fill: '#fff', stroke: C.blue, 'stroke-width': 1.3, class: 'chipR' }, g);
+    txt(`Ch${i + 1}`, { x: x + 19, y: y + 16, class: 'fn chipT', 'font-size': 10.5, fill: C.ink, 'text-anchor': 'middle' }, g);
+    if (bad) el('line', { class: 'strike', x1: x + 3, y1: y + 21, x2: x + 35, y2: y + 3, stroke: C.muted, 'stroke-width': 1.4, opacity: 0 }, g);
+    if (!bad) el('path', { class: 'cl', d: `M${x + 19} ${y + (r ? 24 : 0)} Q${x + 19 + (346 - x) * .5} ${y + (r ? 40 : -16)} 348 840`, fill: 'none', stroke: C.blue, 'stroke-opacity': .35, 'stroke-width': 1, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, cl);
+  }
+  let rf = '', ee = ''; const nz2 = noise(40);
+  for (let x = 362; x <= 628; x += 1) {
+    const r = Math.sin(2 * Math.PI * (x - 362) / 24);
+    rf += (rf ? 'L' : 'M') + x + ' ' + (840 - 22 * r).toFixed(1);
+    ee += (ee ? 'L' : 'M') + x + ' ' + (840 - 22 * (.78 * r + .32 * nz2(x / 7) + .12 * (rnd() - .5))).toFixed(1);
+  }
+  $('ccaRef').setAttribute('d', rf); $('ccaEeg').setAttribute('d', ee);
+  $('refLbl').textContent = '37 Hz envelope';
+  const rb = clear('rhoBars');
+  txt('correlation', { x: 706, y: 808, class: 'fl', 'font-size': 11.5, fill: C.muted, 'text-anchor': 'middle' }, rb);
+  const bars = attn ? [[37, 52, C.dark], [43, 40, C.sigD]] : [[37, 52, C.dark], [43, 9, C.sigD]];
+  bars.forEach(([f, h, col], i) => {
+    el('rect', { class: 'rho', x: 680 + i * 32, y: 872, width: 22, height: 0, 'data-h': h, fill: col, 'fill-opacity': .85 }, rb);
+    txt(String(f), { x: 691 + i * 32, y: 888, class: 'fn', 'font-size': 11, fill: C.muted, 'text-anchor': 'middle' }, rb);
+  });
+  el('line', { x1: 674, y1: 872, x2: 740, y2: 872, stroke: C.ink, 'stroke-width': 1 }, rb);
+  txt(attn ? 'hypothesis: attended tone wins' : 'left ear only: 37 Hz wins', { x: 712, y: 906, class: 'fl', 'font-size': 11, fill: C.muted, 'text-anchor': 'middle' }, rb);
+
+  buildSteps();
+}
+
+// ================= render =================
+function level(id, t) {
+  const cfg = MODES[mode].groups[id], S = MODES[mode].S;
+  if (!cfg) return 0;
+  const start = S[cfg[0] - 1];
+  if (t < start) return 0;
+  const o = clamp((t - start) / .5), end = S[cfg[1]], T = S[S.length - 1];
+  let l = 1;
+  if (t > end) l = 1 - .6 * clamp((t - end) / .5);
+  l += (1 - l) * clamp((t - (T - 3.2)) / .7);
+  return o * l;
+}
+const qa = s => document.querySelectorAll(s);
+const fade = (u, a, b = a + .4) => clamp((u - a) / (b - a));
+
+function render(t) {
+  const M = MODES[mode], S = M.S, T = S[S.length - 1], sc = SCHED[mode], attn = mode === 'attn';
+  $('all').style.opacity = t < .3 ? t / .3 : t > T - .5 ? (T - t) / .5 : 1;
+  ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'].forEach(g => $(g).setAttribute('opacity', level(g, t).toFixed(3)));
+
+  // 1 listen
+  const tt = t;
+  const [lw, le] = wave(LX0, LX1, 'L', tt, 37, 4.2, sc.L, sc.dipsL);
+  const [rw, re] = wave(RX0, RX1, 'R', tt, 43, 7, sc.R, sc.dipsR);
+  $('lWave').setAttribute('d', lw); $('lEnv').setAttribute('d', le);
+  $('rWave').setAttribute('d', rw); $('rEnv').setAttribute('d', re);
+  const tag = (id, ds, side) => {
+    const g = $(id); let o = 0, x = 0;
+    for (const d of ds) { const dx = (d + DIPLEN / 2 - tt) * SPEED; if (dx > -10 && dx < 350) { o = clamp((350 - dx) / 40) * clamp((dx + 10) / 20); x = side === 'L' ? LX1 - dx : RX0 + dx; } }
+    g.setAttribute('opacity', o.toFixed(2)); g.setAttribute('transform', `translate(${x.toFixed(1)} ${YC - AMP - 2})`);
+  };
+  tag('lDipTag', sc.dipsL, 'L'); tag('rDipTag', sc.dipsR, 'R');
+  let press = 0, hit = 0, dist = 0;
+  for (const d of sc.dipsL) { if (tt > d + .25 && tt < d + .62) press = 1; hit = Math.max(hit, fade(tt, d + .25, d + .45) * (1 - fade(tt, d + 1.8, d + 2.2))); }
+  for (const d of sc.dipsR) dist = Math.max(dist, fade(tt, d + .1, d + .3) * (1 - fade(tt, d + 1.6, d + 2)));
+  $('keyR').setAttribute('fill', press ? C.ink : C.paper); $('keyT').setAttribute('fill', press ? C.paper : C.ink);
+  $('key').setAttribute('transform', press ? 'translate(0 2)' : '');
+  $('hitTag').setAttribute('opacity', hit.toFixed(2)); $('distTag').setAttribute('opacity', dist.toFixed(2));
+  $('attnTag').setAttribute('opacity', attn ? fade(tt, 1.6, 1.9).toFixed(2) : 0);
+  const hx = TL.x0 + (TL.x1 - TL.x0) * clamp(tt / TL.T);
+  $('tlHead').setAttribute('x1', hx); $('tlHead').setAttribute('x2', hx);
+  $('cupL').setAttribute('fill', sc.L(tt) ? '#2f5f9e' : '#4a4844');
+  $('cupR').setAttribute('fill', sc.R(tt) ? '#a8365c' : '#4a4844');
+
+  // 2 record
+  const u2 = t - S[1];
+  qa('.csvRow').forEach((g, i) => g.setAttribute('opacity', fade(u2, .3 + i * .28).toFixed(2)));
+  qa('.xdfRow').forEach((g, i) => g.setAttribute('opacity', fade(u2, .3 + i * .28).toFixed(2)));
+  qa('.hmO').forEach(r => r.setAttribute('opacity', fade(u2, 1.9, 2.3).toFixed(2)));
+  qa('.hmD').forEach(r => r.setAttribute('fill', u2 > 2.4 + (+r.dataset.i) * .1 ? C.dark : C.paper));
+  $('hmTag').setAttribute('opacity', fade(u2, 3.9).toFixed(2));
+
+  // 3 sync
+  const u3 = t - S[2];
+  $('trClipR').setAttribute('width', (480 * ease(clamp(u3 / 1.6))).toFixed(1));
+  qa('.gapC').forEach(g => g.setAttribute('opacity', fade(u3, 1.2, 1.7).toFixed(2)));
+  qa('.mkr').forEach((g, i) => { const k = ease(fade(u3, 1.9 + i * .3, 2.4 + i * .3)); g.setAttribute('opacity', k.toFixed(2)); g.setAttribute('transform', `translate(0 ${(-18 * (1 - k)).toFixed(1)})`); });
+  qa('.shade').forEach((r, i) => r.setAttribute('fill-opacity', (.13 * fade(u3, 2.9 + i * .4)).toFixed(3)));
+  qa('.trTag').forEach((r, i) => r.setAttribute('opacity', fade(u3, 3.0 + i * .4).toFixed(2)));
+  $('rule').setAttribute('opacity', fade(u3, 2.7).toFixed(2));
+
+  // 4 spectrum
+  const u4 = t - S[3];
+  $('spec').setAttribute('stroke-dashoffset', (1 - ease(clamp(u4 / 1.8))).toFixed(3));
+  qa('.band').forEach(b => b.setAttribute('opacity', fade(u4, 2.0, 2.5).toFixed(2)));
+  qa('.pk').forEach((p, i) => p.setAttribute('opacity', fade(u4, 1.5 + i * .3).toFixed(2)));
+  $('snrTxt').setAttribute('opacity', fade(u4, 2.5).toFixed(2));
+
+  // 5 cca
+  const u5 = t - S[4];
+  qa('.chip').forEach((g, i) => {
+    g.setAttribute('opacity', fade(u5, .1 + i * .05).toFixed(2));
+    if (g.dataset.bad === '1') {
+      const k = fade(u5, 1.0, 1.4);
+      g.querySelector('.strike').setAttribute('opacity', k.toFixed(2));
+      g.querySelector('.chipR').setAttribute('stroke', k > .5 ? C.muted : C.blue);
+      g.querySelector('.chipT').setAttribute('fill', k > .5 ? C.muted : C.ink);
+    }
+  });
+  $('flagTxt').setAttribute('opacity', fade(u5, 1.1).toFixed(2));
+  qa('.cl').forEach(p => p.setAttribute('stroke-dashoffset', (1 - ease(fade(u5, 1.5, 2.3))).toFixed(3)));
+  $('ccaRef').setAttribute('stroke-dashoffset', (1 - ease(fade(u5, 2.2, 3.0))).toFixed(3));
+  $('ccaEeg').setAttribute('stroke-dashoffset', (1 - ease(fade(u5, 2.5, 3.3))).toFixed(3));
+  qa('.rho').forEach((r, i) => { const h = +r.dataset.h * ease(fade(u5, 3.3 + i * .2, 3.9 + i * .2)); r.setAttribute('height', h.toFixed(1)); r.setAttribute('y', (872 - h).toFixed(1)); });
+
+  // 6 classify
+  if (attn) $('clsOut').setAttribute('opacity', (.55 * fade(t - S[5], .8, 1.4)).toFixed(2));
+
+  let k = 1; for (; k < S.length - 1; k++) if (t < S[k]) break;
+  setStage(Math.min(k, S.length - 1));
+}
+
+// ================= controls =================
+let stepBtns = [], shown = 0, t = 0, playing = true, last = null;
+function buildSteps() {
+  const ol = $('steps'); ol.innerHTML = ''; stepBtns = [];
+  MODES[mode].steps.forEach((name, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.textContent = name;
+    b.addEventListener('click', () => { const S = MODES[mode].S; t = playing ? S[i] + .01 : Math.min(S[i + 1] - .05, S[S.length - 1] - 1); });
+    li.appendChild(b); ol.appendChild(li); stepBtns.push(b);
+  });
+  shown = 0;
+}
+function setStage(k) {
+  if (k === shown) return; shown = k;
+  $('cap').textContent = MODES[mode].caps[k - 1];
+  stepBtns.forEach((b, i) => i === k - 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  if (mode === b.dataset.mode) return;
+  mode = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  build(); t = 0;
+}));
+const syncPlay = () => { $('icoPause').style.display = playing ? '' : 'none'; $('icoPlay').style.display = playing ? 'none' : ''; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
+$('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+
+build();
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; t = MODES[mode].S[MODES[mode].S.length - 1] - 1; }
+syncPlay();
+function frame(now) {
+  if (last == null) last = now;
+  if (offscreen) { last = now; requestAnimationFrame(frame); return; }
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (playing) { t += dt; const T = MODES[mode].S[MODES[mode].S.length - 1]; if (t >= T) t = 0; }
+  render(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
