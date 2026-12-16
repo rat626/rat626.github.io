@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarun Ramakrishnan</title>
+<meta name="description" content="Tarun Ramakrishnan: Neuroscience + Computer Science at UT Austin. Technology that understands us.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* On wide screens 1rem = 1/100 of the board, so the whole board scales together. */
+:root{
+  --board:#d2aa78; --paper:#fbf7ee; --ink:#2b2a28; --muted:#6f675b; --rule:#d9cfbd; --string:#c4232f; --note:#fbe08a;
+  --blue:#1d4f91; --pink:#e0457b; --teal:#2f8f8b; --orange:#e08a2c;
+  --sans:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{font-size:min(1vw,20px);background:#8a5a32}
+body{margin:0;color:var(--ink);font:400 1.06rem/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit}
+h1,h2,p,ul,figure{margin:0}
+ul{padding:0;list-style:none}
+a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:3px}
+
+/* the board */
+.board{position:relative;width:100rem;height:80rem;margin:0 auto;border:1.1rem solid #8a5a32;overflow:hidden;
+  background-color:var(--board);
+  background-image:radial-gradient(circle at 50% 50%,#7d542c 0 .2rem,rgba(255,236,205,.55) .22rem .27rem,transparent .3rem);
+  background-size:2.5rem 2.5rem;
+  box-shadow:inset 0 0 0 2px rgba(60,32,10,.35),inset 0 .5rem 1.4rem rgba(60,32,10,.4)}
+.strings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.strings path{fill:none;stroke-linecap:round}
+.strings .sh{stroke:rgba(60,30,5,.28);stroke-width:.26rem}
+.strings .st{stroke:var(--string);stroke-width:.2rem}
+.item{position:absolute;left:var(--x);top:var(--y);width:var(--w);transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--r,0deg));z-index:1}
+.item.top{z-index:6}
+.sheet{background:var(--paper);border-radius:.25rem;box-shadow:0 .1rem 0 rgba(80,50,15,.12),0 1.1rem 1.8rem -.7rem rgba(70,38,8,.6)}
+.eyebrow{font:600 .8rem/1.35 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.pin{position:absolute;width:1.3rem;height:1.3rem;border-radius:50%;z-index:4;pointer-events:none;
+  background:radial-gradient(circle at 35% 32%,#ff9a9a,#c4232f 68%);box-shadow:.1rem .28rem .3rem rgba(50,25,5,.4)}
+.tape{position:absolute;top:-.8rem;left:50%;width:6rem;height:1.6rem;margin-left:-3rem;transform:rotate(-2.5deg);z-index:4;pointer-events:none;
+  background:rgba(250,240,208,.8);box-shadow:0 1px 2px rgba(60,30,5,.18)}
+.btn{display:inline-block;padding:.5rem 1rem;border:1.5px solid var(--ink);border-radius:99px;font:600 .92rem/1.2 var(--sans);text-decoration:none}
+.btn.solid,.btn:hover{background:var(--ink);color:var(--paper)}
+
+.bio{padding:1.9rem 1.9rem 1.6rem}
+.bio h1{font:600 2.7rem/1.1 var(--sans);letter-spacing:-.02em}
+.bio .sub{margin:.3rem 0 .9rem;font-weight:500;color:var(--muted)}
+.bio .links{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.1rem}
+.polaroid{background:#fff;padding:.7rem .7rem 0;box-shadow:0 1.1rem 1.6rem -.7rem rgba(70,38,8,.6)}
+.polaroid img{display:block;width:100%;height:auto;object-fit:cover;-webkit-user-drag:none}
+.polaroid figcaption{padding:.5rem 0 .65rem;text-align:center;font:500 .92rem var(--mono);color:var(--muted)}
+.polaroid .horns{position:absolute;right:-1.3rem;bottom:1.3rem;width:4.4rem;transform:rotate(12deg);filter:drop-shadow(0 .2rem .2rem rgba(50,25,5,.4))}
+
+.thesis{z-index:3;padding:1.9rem 1.8rem 1.7rem;background:var(--note);box-shadow:0 1.3rem 2rem -.8rem rgba(70,38,8,.7)}
+.thesis .big{font:600 2.35rem/1.1 var(--sans);letter-spacing:-.02em;margin-bottom:.8rem}
+
+/* flip cards */
+.card{cursor:pointer;perspective:90rem}
+.inner{position:relative;height:var(--h);transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.8,.3,1)}
+.card.flipped .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;padding:1.6rem 1.6rem 1.2rem;display:flex;flex-direction:column;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{transform:rotateY(180deg);background-color:#fffdf6}
+.face h2{font:600 1.4rem/1.25 var(--sans);letter-spacing:-.01em;margin-top:.35rem;text-wrap:balance}
+.back h2{font-weight:500;font-size:1.22rem;line-height:1.32}
+.back p:not(.eyebrow){margin-top:.7rem}
+.back .fine{font-size:.94rem;color:var(--muted);line-height:1.45}
+.acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem}
+.tags{font:500 .88rem var(--mono);color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.flip{margin-top:auto;align-self:flex-end;font:600 .92rem var(--sans);color:var(--muted);padding:.3rem 0 .1rem .6rem}
+.flip:hover,.card:hover .front .flip{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.vis{flex:1;min-height:0;margin-top:.7rem;display:block;width:100%}
+.vis text{font-family:var(--mono)}
+.curious .sheet{background-color:#d8e6ee}
+.curious .back{background-color:#e6f0f5}
+.curious li{padding:.62rem 0;border-bottom:1px dashed rgba(40,70,90,.3)}
+.curious li:last-child{border:0}
+.curious .front li{font:600 1.36rem/1.3 var(--sans);padding:1.02rem 0}
+.curious .back li{font-size:.98rem;line-height:1.42;padding:.5rem 0}
+
+/* tags hanging on the strings */
+.tag{position:absolute;left:0;top:0;z-index:5}
+.tag.open{z-index:20}
+.tag button{display:block;white-space:nowrap;padding:.38rem .8rem .42rem 1.7rem;background:#f3e3c0;border-radius:1rem .2rem .2rem 1rem;font:600 1rem/1.3 var(--sans);
+  box-shadow:0 .35rem .6rem -.15rem rgba(60,30,5,.5);position:relative;transition:transform .2s}
+.tag button::before{content:"";position:absolute;left:.65rem;top:50%;width:.55rem;height:.55rem;margin-top:-.28rem;border-radius:50%;background:var(--string);box-shadow:0 0 0 .16rem #fff9ea}
+.tag button:hover,.tag.open button{transform:translateY(-.15rem);background:#fff0cd}
+.why{display:none;position:absolute;left:50%;top:calc(100% + .6rem);width:18rem;margin-left:-9rem;padding:.9rem 1.1rem;background:#fff9ea;border-radius:.3rem;box-shadow:0 1rem 1.6rem -.5rem rgba(60,30,5,.6)}
+.tag.open .why{display:block}
+
+/* shelf */
+.shelf{display:flex;align-items:flex-end;justify-content:space-around;padding:0 1rem 2.6rem}
+.shelf::after{content:"";position:absolute;left:0;right:0;bottom:1.1rem;height:1.5rem;background:linear-gradient(#b57a45,#8f5a2d);border-radius:.2rem;box-shadow:0 1.2rem 1.4rem -.4rem rgba(60,30,5,.55),inset 0 1px 0 rgba(255,225,180,.5)}
+.sticker{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;transition:transform .2s;
+  filter:drop-shadow(0 .28rem .25rem rgba(50,25,5,.35))}
+.sticker svg{display:block;height:7.2rem;width:auto;overflow:visible}
+.sticker:hover{transform:translateY(-.4rem) rotate(-2deg)}
+.sticker span{position:absolute;top:calc(100% + .28rem);white-space:nowrap;font:600 .86rem var(--sans);color:#fff3dd}
+.mnote{position:absolute;font-size:1.8rem;color:var(--ink);animation:floatup 1.6s ease-out forwards;pointer-events:none}
+@keyframes floatup{from{opacity:0;transform:translate(0,0)}20%{opacity:1}to{opacity:0;transform:translate(var(--mx),-7rem) rotate(18deg)}}
+.foot{position:absolute;left:3rem;bottom:1.8rem;z-index:1;display:flex;gap:1.4rem;align-items:center;font-size:.98rem;background:var(--paper);padding:.45rem 1rem;border-radius:.2rem}
+
+.dragging{cursor:grabbing!important}
+.dragging .sheet{box-shadow:0 2.2rem 2.8rem -1rem rgba(70,38,8,.65)}
+body.drag{user-select:none;-webkit-user-select:none}
+
+/* windows */
+dialog{border:0;padding:0;background:var(--paper);color:var(--ink);border-radius:6px;width:min(1080px,94vw);max-height:92vh;overflow:auto;font-size:16px;box-shadow:0 30px 80px rgba(40,20,0,.5)}
+dialog::backdrop{background:rgba(60,34,12,.6)}
+.dhead{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 20px;background:var(--paper);border-bottom:1px dashed var(--rule);font:600 16px/1.35 var(--sans)}
+.dhead .btn{font-size:14px;padding:8px 14px;flex:none}
+.dhead .hint{font-weight:400;color:var(--muted);margin-left:6px;white-space:nowrap}
+.dbody{padding:16px 20px 22px}
+.dbody iframe{display:block;width:100%;height:760px;border:0}
+#photos{width:auto;max-width:94vw;background:transparent;box-shadow:none;overflow:visible}
+#photos .set{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:center;padding:10px;max-height:82vh;overflow:auto}
+#photos .polaroid{padding:12px 12px 0;transform:rotate(-1.5deg)}
+#photos .polaroid:nth-child(even){transform:rotate(1.8deg)}
+#photos img{width:auto;height:min(56vh,440px);max-width:82vw}
+#photos figcaption{font-size:14px;padding:9px 0 12px}
+#photos form{text-align:center;margin-top:12px}
+#photos .btn{background:var(--paper);font-size:14px;padding:9px 18px}
+
+/* phones and narrow windows: one column, with the string running down the side */
+@media (max-width:1099px){
+  html{font-size:16px}
+  .board{width:100%;height:auto;border-width:8px;padding:30px 16px 24px;display:flex;flex-direction:column;align-items:stretch}
+  .board>*{max-width:34rem}
+  .item{position:relative;left:auto;top:auto;width:auto;transform:rotate(calc(var(--r,0deg) * .4));margin:0 auto 26px;width:100%}
+  .bio{padding:1.6rem 1.35rem 1.4rem}
+  .bio h1{font-size:2.1rem}
+  .me{width:11rem}
+  .thesis{padding:1.6rem 1.4rem}
+  .thesis .big{font-size:1.85rem}
+  .strung{width:calc(100% - 22px);margin-left:22px;margin-right:0}
+  .inner{height:auto;display:grid}
+  .face{position:relative;inset:auto;grid-area:1/1;min-width:0;min-height:var(--mh);padding:1.35rem 1.25rem 1rem}
+  .vis{flex:1 0 10.5rem;height:10.5rem}
+  .tag{position:relative;margin:4px 0 22px 4px;align-self:flex-start;transform:none!important}
+  .why{position:static;width:auto;max-width:19rem;margin:.6rem 0 0 1.5rem}
+  .strings{max-width:none}
+  .shelf{margin-top:10px;padding:0 0 2.6rem}
+  .sticker svg{height:5.6rem}
+  .foot{position:static;flex-wrap:wrap;gap:.4rem 1.2rem;align-self:center;margin-top:6px;justify-content:center}
+  .drag-hint{display:none}
+}
+@media (min-width:600px) and (max-width:1099px){.board>.item,.board>.tag{margin-left:auto;margin-right:auto}.board>.tag{width:34rem;max-width:34rem;align-self:center}.strung{width:34rem}.bio,.thesis{width:34rem}.me{width:13rem!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="board" id="board">
+  <svg class="strings" id="strings" aria-hidden="true"></svg>
+
+  <section class="item sheet bio" style="--x:3rem;--y:3.4rem;--w:28.5rem;--r:-.6deg" data-drag>
+    <span class="tape"></span>
+    <h1>Hi, I’m Tarun.</h1>
+    <p class="sub">Neuroscience + Computer Science · UT Austin</p>
+    <p>I like building systems that read signals from the body, like the way someone walks, what their brain is doing, or how their voice sounds, and use them to understand the person.</p>
+    <p style="margin-top:.7rem"><b>Tap a card to flip it</b><span class="drag-hint">, or drag things around</span>.</p>
+    <div class="links">
+      <a class="btn solid" href="assets/tarun-ramakrishnan-resume.pdf" target="_blank" rel="noopener">Resume</a>
+      <a class="btn" href="https://www.linkedin.com/in/tarun-ramakrishnan/" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="btn" href="https://github.com/rat626" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </section>
+
+  <figure class="item polaroid me" style="--x:33.6rem;--y:3rem;--w:13rem;--r:2.4deg" data-drag>
+    <span class="tape"></span>
+    <img src="assets/tarun.webp" alt="Tarun in a Texas Longhorns shirt giving a thumbs up at night" width="1050" height="1320" draggable="false">
+    <figcaption>Hook ’em</figcaption>
+    <img class="horns" src="assets/favicon.png" alt="" draggable="false">
+  </figure>
+
+  <section class="item thesis" id="thesis" style="--x:38rem;--y:30rem;--w:24.6rem;--r:-1.2deg" data-drag aria-label="What ties it together">
+    <span class="pin" style="top:-.5rem;left:50%;margin-left:-.65rem"></span>
+    <p class="big">Technology that understands us.</p>
+    <p>Movement, brain state and voice, measured with tools anyone could wear, so technology can adapt to the person using it.</p>
+  </section>
+
+  <!-- cards and their string tags are added below from CARDS -->
+  <div id="slot" hidden></div>
+
+  <figure class="item polaroid" style="--x:78.4rem;--y:60.6rem;--w:16rem;--r:-2deg" data-drag>
+    <span class="tape"></span>
+    <img src="assets/chicago-sunset.jpg" alt="Sun setting behind the Chicago skyline, seen across Lake Michigan" width="1000" height="750" draggable="false">
+    <figcaption>Sunset in Chicago</figcaption>
+  </figure>
+
+  <section class="item shelf" style="--x:3rem;--y:60.5rem;--w:27rem" aria-label="Outside the lab">
+    <button class="sticker" data-photos="running" aria-label="Running: open photos">
+      <svg viewBox="0 0 150 100"><g stroke="#fff" stroke-width="10" stroke-linejoin="round" fill="#fff"><path d="M12 78 L10 40 Q22 48 38 30 L56 22 Q70 46 104 54 Q140 60 142 80 Q142 92 130 92 L20 92 Q12 92 12 78Z"/></g>
+      <path d="M12 74 L10 40 Q22 48 38 30 L56 22 Q70 46 104 54 Q138 60 141 76Z" fill="#e8663d"/><path d="M10 40 Q22 48 38 30 L44 27 Q44 58 16 62 L12 62Z" fill="#2b2a28"/><path d="M104 54 Q138 60 141 76 L112 76 Q112 62 98 53Z" fill="#f6c453"/><path d="M46 74 Q66 70 84 50" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M12 74 H141 Q143 91 130 91 H22 Q12 91 12 74Z" fill="#fff7e6" stroke="#2b2a28" stroke-width="2"/><path d="M58 34 l10 -7 M65 41 l10 -7 M74 47 l9 -7" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Running</span></button>
+    <button class="sticker" data-sing aria-label="Singing">
+      <svg viewBox="0 0 84 110"><g stroke="#fff" stroke-width="10" stroke-linejoin="round" fill="#fff"><circle cx="56" cy="28" r="22"/><path d="M36 38 L50 52 L20 104 L10 98Z"/></g>
+      <path d="M36 40 L50 52 L21 104 Q12 106 10 97Z" fill="#2b2a28"/><circle cx="56" cy="28" r="22" fill="#b9bec4"/><path d="M38 16 L68 46 M46 9 L75 38 M58 6 L78 26 M35 27 L58 50 M74 16 L44 46 M66 9 L37 38 M54 6 L35 25 M78 28 L56 50" stroke="#868d95" stroke-width="2"/><path d="M34 33 L54 53" stroke="#e0457b" stroke-width="7" stroke-linecap="round"/></svg><span>Singing</span></button>
+    <button class="sticker" data-photos="birds" aria-label="Birds and animals: open photos">
+      <svg viewBox="0 0 100 120"><g stroke="#fff" stroke-width="10" stroke-linejoin="round" fill="#fff"><path d="M34 22 Q38 6 56 8 Q72 10 76 24 L88 32 L78 38 Q84 62 70 88 L52 118 L38 116 L44 92 Q20 70 34 22Z"/></g>
+      <path d="M44 88 L36 116 L50 119 L62 92Z" fill="#5b4230"/><path d="M34 26 Q26 72 52 96 Q84 84 78 38 Q60 20 34 26Z" fill="#fffaf0"/><path d="M34 24 Q20 66 42 98 Q58 92 58 66 Q56 40 40 26Z" fill="#6b4c36"/><path d="M30 60 Q40 70 56 66 M33 74 Q44 82 55 78" stroke="#8d6a4e" stroke-width="3" fill="none"/>
+      <path d="M33 28 Q36 6 56 8 Q74 10 76 26 Q70 42 54 40 Q42 40 33 28Z" fill="#fffaf0"/><path d="M32 30 Q44 18 64 21 L76 25 L74 30 Q52 28 36 40Z" fill="#4a3424"/><circle cx="65" cy="22" r="4.6" fill="#f3b62b"/><circle cx="66" cy="22" r="2.2" fill="#1c1a18"/><path d="M75 22 Q90 24 87 38 Q82 33 74 33Z" fill="#2b2a28"/><path d="M52 95 v9 M62 91 v11" stroke="#8fa3ad" stroke-width="5" stroke-linecap="round"/></svg><span>Birds &amp; animals</span></button>
+  </section>
+
+  <footer class="foot"><span>Austin, TX · Saratoga, CA</span><a href="index.html">Simple version</a></footer>
+</main>
+
+<dialog id="player" aria-labelledby="ptitle"><div class="dhead"><span><span id="ptitle"></span> <span class="hint">Scroll to follow along ↓</span></span><form method="dialog"><button class="btn">Close</button></form></div><div class="dbody"></div></dialog>
+<dialog id="photos" aria-label="Photos"><div class="set"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
+
+<script>
+const CARDS = [
+  { id: 'shirley-ryan', x: 72.6, y: 3.6, w: 23.4, h: 26, mh: 23.5, r: .8, knot: [.35, 21.2], tag: 'how you walk',
+    why: 'After a stroke, the way someone walks changes. Motion sensors pick that up, and it helps predict how far they can go.',
+    eyebrow: 'Shirley Ryan AbilityLab · Research intern, summer 2026', title: 'Stroke changes the shape of a walk.', play: 'shirley-ryan-animation.html', vis: 'walk',
+    back: `<h2>I measured that shape to help predict how far patients can walk.</h2>
+      <p>I split motion-sensor recordings of a 10-meter walk into sliding windows, turned each one into a cloud of points, and measured the loops in it with topology.</p>
+      <div class="acts"><button class="btn solid" data-play="shirley-ryan-animation.html" data-title="Stroke changes the shape of a walk.">Watch it work</button></div>
+      <p class="fine">Mentored by Sajjad Daneshgar, PhD, Francesco Lanotte, PhD, and Arun Jayaraman, PT, PhD. All signals and values drawn in the animation are simulated.</p>` },
+  { id: 'neurable', x: 3, y: 29.6, w: 23.4, h: 26, mh: 23.5, r: -.7, knot: [23, 5], tag: 'what you tune into',
+    why: 'If headphones can tell which sound has your attention, they could respond to you without a button.',
+    eyebrow: 'Longhorn Neurotech · R&amp;D subsystem lead, 2025–present', title: 'Which ear are you paying attention to?', play: 'neurable-animation.html', vis: 'ears',
+    back: `<h2>Each ear hears a tone that pulses at its own rate. I’m building a pipeline to tell, from EEG in a pair of headphones, which one you’re paying attention to.</h2>
+      <div class="acts"><button class="btn solid" data-play="neurable-animation.html" data-title="Which ear are you paying attention to?">Watch it work</button></div>
+      <p class="fine">Built with the Longhorn Neurotech R&amp;D team on the Neurable MW75 Neuro. Work in progress: signals in the animation are illustrative, and the analysis methods may change.</p>` },
+  { id: 'ucsf', x: 76.4, y: 34.4, w: 19.8, h: 22.6, mh: 22, r: -1, knot: [.35, 9.6], tag: 'how your hands move',
+    why: 'An ordinary video is enough to measure the finger movements neurologists score in Parkinson’s.',
+    eyebrow: 'Starr Lab, UCSF · Research assistant, summer 2024', title: 'Finger taps, measured from video.', vis: 'hand',
+    back: `<h2>Turning videos of a Parkinson’s finger-tapping test into the measures neurologists score.</h2>
+      <p>I built a hand-tracking pipeline with MediaPipe and OpenCV that measures tap amplitude and frequency and matches them to MDS-UPDRS criteria for severity.</p><p class="tags">Python · MediaPipe · OpenCV</p>` },
+  { id: 'braintrain', x: 33, y: 52.4, w: 19.8, h: 23.2, mh: 22, r: .9, knot: [9.9, .1], tag: 'what you imagine',
+    why: 'Just imagining a movement changes brain activity, so rehab can reward the effort itself.',
+    eyebrow: 'Personal project · Dec 2025 – Jan&nbsp;2026', title: 'BrainTrain: an EEG check on imagined movement.', play: 'braintrain-animation.html', vis: 'brain',
+    back: `<h2>The hand opens only if the injured side of the brain does the work.</h2>
+      <p>Shadowing physical therapists, I saw stroke patients pry one hand open with the other. So I built an EEG check for a hand brace, tested on public stroke data.</p><p class="tags">Python · MNE · Streamlit</p>
+      <div class="acts"><a class="btn solid" href="https://rat626-smart-stroke-orthosis--app-lpx7i7.streamlit.app/" target="_blank" rel="noopener">Dashboard</a><a class="btn" href="https://github.com/rat626/Smart-Stroke-Orthosis-" target="_blank" rel="noopener">Code</a></div>` },
+  { id: 'circadian', x: 54.8, y: 52.8, w: 19.8, h: 23.2, mh: 22, r: -.8, knot: [9.9, .1], tag: 'your body’s clock',
+    why: 'Your heart rate hints at what time it is for your body, which isn’t always the time on the wall.',
+    eyebrow: 'SHP × Sensor Bio hackathon · Dec&nbsp;2026', title: 'Circadian Fingerprint: 2 pm isn’t the same time for every body.', vis: 'clock',
+    back: `<h2>So I mapped the day by each person’s own clock.</h2>
+      <p>Using wearable data from 8 people, I estimated each person’s circadian rhythm from their heart rate, then applied Mapper, a topology method, to see which body states show up when.</p><p class="tags">Python · KeplerMapper · TDA</p>
+      <div class="acts"><a class="btn solid" href="https://rat626.github.io/Circadian-Fingerprint/#map" target="_blank" rel="noopener">Demo (sample data)</a><a class="btn" href="https://github.com/rat626/Circadian-Fingerprint" target="_blank" rel="noopener">Code</a></div>` },
+  { id: 'curious', cls: 'curious', x: 48.8, y: 3.2, w: 21.6, h: 20.4, mh: 17, r: -.9, knot: [9.6, 19.6], tag: 'what’s next',
+    why: 'The questions I want my next projects to answer.',
+    eyebrow: 'What I’m curious about',
+    front: `<ul><li>Rehab that adapts to the patient</li><li>AI that learns how you learn</li><li>Where BCIs make sense</li></ul>`,
+    back: `<ul><li><b>Rehab:</b> systems that follow one person’s recovery instead of the average patient’s.</li><li><b>Learning:</b> using your voice, your screen and the diagrams you sketch to explain things the way you think.</li><li><b>BCIs:</b> restoring speech is a clear use. I’m still working out which everyday uses are real.</li></ul>` },
+];
+const PHOTOS = {
+  running: [['bearathon.jpg', 'Bearathon · 13.1', 'Tarun holding a Bearathon half-marathon finisher medal in Baylor’s stadium'], ['austin-night.jpg', 'Night run, Austin', 'Moon over the lit Austin skyline, reflected in the river at night']],
+  birds: [['osprey.jpg', 'Osprey, Everglades', 'Osprey perched on a bare branch above green trees in the Everglades']],
+};
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const board = $('#board'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wide = matchMedia('(min-width:1100px)');
+
+$('#slot').outerHTML = CARDS.map(c => `
+  <div class="tag" data-for="${c.id}"><button aria-expanded="false">${c.tag}</button><p class="why">${c.why}</p></div>
+  <article class="item card strung ${c.cls || ''}" id="${c.id}" data-drag style="--x:${c.x}rem;--y:${c.y}rem;--w:${c.w}rem;--h:${c.h}rem;--mh:${c.mh}rem;--r:${c.r}deg">
+    <span class="pin" data-kx="${c.knot[0]}" data-ky="${c.knot[1]}"></span>
+    <div class="inner">
+      <div class="face front sheet"><p class="eyebrow">${c.eyebrow}</p>${c.title ? `<h2>${c.title}</h2>` : ''}${c.front || ''}${c.vis ? `<svg class="vis" data-vis="${c.vis}" viewBox="0 0 340 180" aria-hidden="true"></svg>` : ''}<div class="row">${c.play ? `<button class="btn solid" data-play="${c.play}" data-title="${c.title}">▶&ensp;Watch it work</button>` : '<span></span>'}<button class="flip" aria-label="Flip card: ${c.title || c.eyebrow}">Flip ↻</button></div></div>
+      <div class="face back sheet" inert>${c.back}<button class="flip" aria-label="Flip back">Flip back ↺</button></div>
+    </div>
+  </article>`).join('');
+
+/* ---------- flipping, tags, windows ---------- */
+let dragged = false;
+function flip(card) {
+  const on = card.classList.toggle('flipped'), f = $('.front', card), b = $('.back', card), had = card.contains(document.activeElement);
+  f.inert = on; b.inert = !on;
+  if (had) $('.flip', on ? b : f).focus({ preventScroll: true });
+}
+function closeTags(but) { $$('.tag.open').forEach(t => { if (t !== but) { t.classList.remove('open'); $('button', t).setAttribute('aria-expanded', 'false'); } }); }
+board.addEventListener('click', e => {
+  if (dragged) { dragged = false; e.preventDefault(); return; }
+  const tag = e.target.closest('.tag');
+  if (tag) { closeTags(tag); const b = e.target.closest('button'); if (b) { const on = tag.classList.toggle('open'); b.setAttribute('aria-expanded', on); layout(); } return; }
+  closeTags();
+  const play = e.target.closest('[data-play]'); if (play) return openPlayer(play.dataset.play, play.dataset.title);
+  const ph = e.target.closest('[data-photos]'); if (ph) return openPhotos(ph.dataset.photos);
+  const s = e.target.closest('[data-sing]'); if (s) return sing(s);
+  if (e.target.closest('a')) return;
+  const card = e.target.closest('.card'); if (card) flip(card);
+}, true);
+addEventListener('keydown', e => { if (e.key === 'Escape') { closeTags(); layout(); } });
+
+const player = $('#player'), photos = $('#photos');
+function openPlayer(src, title) {
+  $('#ptitle').textContent = title;
+  $('.dbody', player).innerHTML = `<iframe src="${src}?embed" title="Animated explainer: ${title}"></iframe>`;
+  player.showModal(); player.scrollTop = 0;
+}
+player.addEventListener('close', () => $('.dbody', player).innerHTML = '');
+addEventListener('message', e => { const f = $('iframe', player); if (f && e.source === f.contentWindow && e.data && e.data.type === 'anim-h') f.style.height = e.data.h + 'px'; });
+function openPhotos(k) {
+  $('.set', photos).innerHTML = PHOTOS[k].map(p => `<figure class="polaroid"><img src="assets/${p[0]}" alt="${p[2]}"><figcaption>${p[1]}</figcaption></figure>`).join('');
+  photos.showModal();
+}
+for (const d of [player, photos]) d.addEventListener('click', e => { if (e.target === d) d.close(); });
+function sing(el) {
+  if (calm) return;
+  ['♪', '♫', '♩', '♪'].forEach((n, i) => setTimeout(() => { const s = document.createElement('i'); s.className = 'mnote'; s.textContent = n; s.style.cssText = `right:${-6 + i * 12}px;top:-6px;--mx:${(i - 1.5) * 26}px`; el.append(s); setTimeout(() => s.remove(), 1700); }, i * 170));
+}
+
+/* ---------- strings ---------- */
+const strings = $('#strings'), thesis = $('#thesis');
+const S = CARDS.map(c => {
+  const card = document.getElementById(c.id), g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.innerHTML = '<path class="sh" pathLength="1"/><path class="st" pathLength="1"/>'; strings.append(g);
+  return { card, pin: $('.pin', card), tag: $(`.tag[data-for="${c.id}"]`), sh: g.children[0], st: g.children[1], mx: null, my: null, vx: 0, vy: 0 };
+});
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+function placePins() {
+  for (const s of S) {
+    if (wide.matches) { s.pin.style.left = `calc(${s.pin.dataset.kx}rem - .65rem)`; s.pin.style.top = `calc(${s.pin.dataset.ky}rem - .3rem)`; }
+    else { s.pin.style.left = '-.45rem'; s.pin.style.top = '1.1rem'; }
+  }
+}
+function center(el, o) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top]; }
+let moving = false;
+function layout(step) {
+  const o = strings.getBoundingClientRect(), R = rem(), T = thesis.getBoundingClientRect();
+  let rest = true;
+  if (!wide.matches) {
+    const x = S[0].card.getBoundingClientRect().left - o.left - 14, y0 = T.bottom - o.top - 12;
+    S.forEach(s => {
+      const x1 = Math.max(x, T.left - o.left + 6), [bx, by] = center(s.pin, o), d = `M${x1} ${y0} Q${x} ${y0 + 14} ${x} ${y0 + 40} L${x} ${by - 16} Q${x} ${by} ${bx} ${by}`;
+      s.sh.setAttribute('d', d); s.sh.setAttribute('transform', 'translate(2 3)'); s.st.setAttribute('d', d);
+      s.tag.style.left = s.tag.style.top = '';
+    });
+    return true;
+  }
+  const [ax, ay] = center(thesis, o);
+  for (const s of S) {
+    const [bx, by] = center(s.pin, o), L = Math.hypot(bx - ax, by - ay);
+    const tx = (ax + bx) / 2, ty = (ay + by) / 2 + Math.max(1.2 * R, 2.6 * R - L * .02);
+    if (s.mx === null || !step || calm) { s.mx = tx; s.my = ty; s.vx = s.vy = 0; }
+    else { s.vx = (s.vx + (tx - s.mx) * .09) * .86; s.vy = (s.vy + (ty - s.my) * .09) * .86; s.mx += s.vx; s.my += s.vy; if (Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(tx - s.mx) + Math.abs(ty - s.my) > .4) rest = false; }
+    const cx = 2 * s.mx - (ax + bx) / 2, cy = 2 * s.my - (ay + by) / 2, d = `M${ax} ${ay} Q${cx} ${cy} ${bx} ${by}`;
+    s.sh.setAttribute('d', d); s.sh.setAttribute('transform', `translate(${.15 * R} ${.45 * R})`); s.st.setAttribute('d', d);
+    // hang the tag halfway along the part of the string you can see
+    const P = t => [(1 - t) ** 2 * ax + 2 * t * (1 - t) * cx + t * t * bx, (1 - t) ** 2 * ay + 2 * t * (1 - t) * cy + t * t * by];
+    let t0 = 0; for (let t = 0; t < 1; t += .025) { const [px, py] = P(t); if (px + o.left > T.left && px + o.left < T.right && py + o.top > T.top && py + o.top < T.bottom) t0 = t; }
+    const [px, py] = P((t0 + 1) / 2);
+    s.tag.style.left = px + 'px'; s.tag.style.top = py + 'px';
+    s.tag.style.transform = 'translate(-50%,-50%)';
+  }
+  return rest;
+}
+function loop() { if (layout(true) && !drag) { moving = false; return; } requestAnimationFrame(loop); }
+function wake() { if (!moving) { moving = true; requestAnimationFrame(loop); } }
+
+/* ---------- dragging (mouse, wide screens only) ---------- */
+let drag = null, z = 6;
+board.addEventListener('pointerdown', e => {
+  dragged = false;
+  const el = e.target.closest('[data-drag]');
+  if (!el || !wide.matches || e.button || e.pointerType === 'touch' || e.target.closest('a,.btn')) return;
+  drag = { el, x: e.clientX, y: e.clientY, dx: el._dx || 0, dy: el._dy || 0, on: false };
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const R = rem(), mx = e.clientX - drag.x, my = e.clientY - drag.y;
+  if (!drag.on) { if (Math.hypot(mx, my) < 6) return; drag.on = true; drag.el.classList.add('dragging'); document.body.classList.add('drag'); closeTags(); if (drag.el !== thesis) drag.el.style.zIndex = 1; wake(); }
+  const el = drag.el, b = strings.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, x0 = el.offsetLeft, y0 = el.offsetTop;
+  el._dx = Math.min(b.width - w * .6 - x0, Math.max(-x0 - w * .4, drag.dx * R + mx)) / R;
+  el._dy = Math.min(b.height - h * .5 - y0, Math.max(-y0, drag.dy * R + my)) / R;
+  el.style.setProperty('--dx', el._dx + 'rem'); el.style.setProperty('--dy', el._dy + 'rem');
+});
+function drop() {
+  if (!drag) return;
+  if (drag.on) { dragged = true; setTimeout(() => dragged = false, 60); drag.el.classList.remove('dragging'); document.body.classList.remove('drag'); }
+  drag = null;
+}
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+
+/* ---------- little drawings on the card fronts (all simulated) ---------- */
+const INK = '#2b2a28', MUTE = '#8a8174', RED = '#c4232f', BLUE = '#1d4f91', PINK = '#e0457b', TEAL = '#2f8f8b', ORANGE = '#e08a2c';
+const ln = (a, b, c, w, o = 1) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
+const dot = (p, r, c, o = 1, x = '') => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${c}" opacity="${o}" ${x}/>`;
+const poly = (ps, c, w, o = 1) => `<polyline points="${ps.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" opacity="${o}"/>`;
+const txt = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.z || 13}" fill="${o.c || MUTE}" text-anchor="${o.a || 'middle'}" font-weight="${o.w || 500}">${s}</text>`;
+const ease = x => (x = Math.max(0, Math.min(1, x)), x * x * (3 - 2 * x));
+const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
+
+const PTS = Array.from({ length: 24 }, (_, i) => { const a = i / 24 * 6.2832; return [236 + Math.cos(a) * 74 + (rnd() - .5) * 20, 78 + Math.sin(a) * 50 + (rnd() - .5) * 18]; });
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const EDG = []; PTS.forEach((p, i) => PTS.forEach((q, j) => { if (j > i && dist(p, q) < 44) EDG.push([i, j, dist(p, q)]); }));
+const TRI = []; EDG.forEach(([i, j, d]) => { for (let k = j + 1; k < 24; k++) { const m = Math.max(d, dist(PTS[i], PTS[k]), dist(PTS[j], PTS[k])); if (m < 44) TRI.push([i, j, k, m]); } });
+
+// Circadian Fingerprint: layout traced from the Mapper view in Tarun's app. [x, y, radius, state, place along the waking day]
+const STATES = [['waking up', '#4f9d99'], ['steady', '#d3a41f'], ['winding down', '#c95b75'], ['late night', '#7d6cc0'], ['workout', '#35b257']];
+const MAP = [[1232, 541, 7, 0, 0], [1277, 537, 8, 0, 0], [1260, 602, 12, 0, 1], [1262, 699, 13, 0, 2], [1248, 801, 13, 0, 3], [1213, 908, 14, 1, 4], [1189, 952, 12, 1, 4.5], [1217, 978, 9, 1, 4.5], [1146, 977, 13, 1, 5], [1032, 1014, 14, 1, 6], [916, 1016, 13, 1, 7], [801, 983, 13, 2, 8], [755, 960, 11, 2, 8.5], [729, 986, 8, 2, 8.5], [731, 914, 13, 2, 9], [692, 800, 13, 2, 10], [669, 687, 11, 3, 11], [604, 668, 8, 3, 12], [653, 612, 7, 3, 12], [717, 634, 7, 3, 12], [1019, 531, 7, 4], [947, 789, 7, 4], [955, 839, 7, 4]].map(([x, y, r, c, at]) => ({ p: [170 + (x - 941) * .33, 14 + (y - 531) * .275], r: r * .52, c, at }));
+const EEG = [[-43, -136], [43, -136], [-104, -75], [-61, -86], [0, -96], [61, -86], [104, -75], [-120, -35], [0, -53], [120, -35], [-135, -1], [0, -7], [135, -1], [-120, 42], [0, 33], [120, 42], [-104, 79], [-61, 73], [0, 73], [61, 73], [104, 79], [-43, 122], [0, 131], [43, 122]].map(([x, y]) => [142 + x * .39, 84 + y * .39]);
+const LINKS = [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [5, 7], [5, 8], [6, 7], [6, 8], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [11, 13], [11, 14], [12, 13], [12, 14], [13, 14], [14, 15], [15, 16], [16, 17], [16, 18], [16, 19], [21, 22]];
+
+const VIS = {
+  walk(t) {
+    let h = '';
+    const hip = [62, 82], leg = (p, c) => {
+      const a = .46 * Math.sin(p), k = .12 + .62 * Math.max(0, Math.cos(p - .25)), kn = [hip[0] + 34 * Math.sin(a), hip[1] + 34 * Math.cos(a)], an = [kn[0] + 34 * Math.sin(a - k), kn[1] + 34 * Math.cos(a - k)];
+      return { s: ln(hip, kn, c, 10) + ln(kn, an, c, 8) + ln(an, [an[0] + 11, an[1] + 1], c, 7), sh: [(kn[0] + an[0]) / 2, (kn[1] + an[1]) / 2] };
+    }, p = t * 4, A = leg(p + Math.PI, '#b9b0a0'), B = leg(p, INK), arm = s => [62 - 25 * Math.sin(.4 * Math.sin(p)) * s, 47 + 27];
+    h += ln([14, 154], [112, 154], '#cfc5b2', 2) + ln([62, 46], arm(-1), '#b9b0a0', 7) + A.s + ln([62, 44], hip, INK, 15) + dot([65, 22], 12, INK) + B.s + ln([62, 46], arm(1), '#5a564f', 7);
+    h += dot(hip, 5.5, TEAL, 1, 'stroke="#fff" stroke-width="2"') + dot(B.sh, 5.5, ORANGE, 1, 'stroke="#fff" stroke-width="2"');
+    h += `<path d="M126 80 h18 m-6 -5 l6 5 l-6 5" stroke="${MUTE}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const u = t % 7, e = 44 * ease(u / 4.2) * (1 - ease((u - 6.3) / .7));
+    PTS.forEach(q => h += dot(q, (e / 2).toFixed(1), TEAL, .1));
+    TRI.forEach(([i, j, k, m]) => { if (m < e) h += `<path d="M${PTS[i]}L${PTS[j]}L${PTS[k]}Z" fill="${TEAL}" opacity=".16"/>`; });
+    EDG.forEach(([i, j, d]) => { if (d < e) h += ln(PTS[i], PTS[j], TEAL, 1.8, .75); });
+    PTS.forEach(q => h += dot(q, 3.4, INK));
+    return h + txt(62, 174, 'a walk') + txt(236, 174, 'its shape');
+  },
+  ears(t) {
+    const w = t % 8, L = 1 - ease((w - 3.5) / .5) + ease((w - 7.5) / .5), wave = (x0, x1, n, c, on, dir) => {
+      const ps = []; for (let x = x0; x <= x1; x += 1.4) { const s = (x - x0) / (x1 - x0), env = .5 + .5 * Math.sin(6.2832 * (n * s - dir * t * .9)); ps.push([x, 84 + Math.sin(x * 1.5) * env * (12 + 14 * on)]); }
+      return poly(ps, c, 1.5 + on * .7, .28 + .72 * on);
+    };
+    let h = wave(8, 112, 3.7, BLUE, L, 1) + wave(228, 332, 4.3, PINK, 1 - L, -1);
+    h += `<path d="M124 84 a46 50 0 0 1 92 0" fill="none" stroke="${INK}" stroke-width="8"/><path d="M134 82 a36 42 0 0 1 72 0 q0 46 -36 52 q-36 -6 -36 -52z" fill="#f0c9a4" stroke="${INK}" stroke-width="2.5"/><path d="M133 76 q2 -38 37 -38 q35 0 37 38 q-12 -18 -37 -18 q-25 0 -37 18z" fill="${INK}"/>`;
+    h += `<circle cx="157" cy="88" r="3" fill="${INK}"/><circle cx="183" cy="88" r="3" fill="${INK}"/><path d="M161 110 q9 7 18 0" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+    const cup = (x, c, on) => `<rect x="${x - 9}" y="64" width="18" height="42" rx="8" fill="${on > .5 ? c : '#4a463f'}" stroke="${INK}" stroke-width="2.5"/>`;
+    h += cup(128, BLUE, L) + cup(212, PINK, 1 - L);
+    return h + txt(60, 134, '37 Hz', { c: L > .5 ? BLUE : MUTE, z: 14 }) + txt(280, 134, '43 Hz', { c: L > .5 ? MUTE : PINK, z: 14 }) + txt(170, 170, L > .5 ? 'listening left' : 'listening right', { c: INK, z: 14 });
+  },
+  hand(t) {
+    const amp = s => { const u = ((s % 9) + 9) % 9; return (.5 - .5 * Math.cos(s * 7)) * (1 - .55 * u / 9); }, o = amp(t), mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    const W = [66, 158], idx = [[70, 92], mix([48, 70], [62, 60], o), mix([34, 80], [50, 38], o), mix([28, 96], [38, 20], o)], th = [[48, 138], [32, 122], mix([26, 110], [18, 110], o), mix([27, 100], [8, 100], o)];
+    const F = [[[86, 90], [92, 62], [96, 42], [98, 24]], [[101, 94], [112, 68], [119, 50], [124, 34]], [[114, 102], [129, 82], [138, 69], [146, 57]]];
+    let h = `<path d="M${W}L${th[0]}L${idx[0]}L${F[0][0]}L${F[1][0]}L${F[2][0]}Z" fill="#f0c9a4" stroke="#f0c9a4" stroke-width="20" stroke-linejoin="round"/>`;
+    for (const f of [...F, idx]) h += poly(f, '#f0c9a4', 18); h += poly(th, '#f0c9a4', 19);
+    for (const f of [...F, idx, th]) h += poly([W, ...f], TEAL, 2);
+    for (const f of [...F, idx, th]) f.forEach(q => h += dot(q, 3, '#fff', 1, `stroke="${TEAL}" stroke-width="1.8"`)); h += dot(W, 3.4, '#fff', 1, `stroke="${TEAL}" stroke-width="1.8"`);
+    h += `<line x1="${idx[3][0]}" y1="${idx[3][1]}" x2="${th[3][0]}" y2="${th[3][1]}" stroke="${RED}" stroke-width="2.4" stroke-dasharray="4 4"/>` + dot(idx[3], 4.5, RED) + dot(th[3], 4.5, RED);
+    const ps = []; for (let i = 0; i <= 90; i++) { const s = t - (90 - i) * .05; ps.push([184 + i * 1.6, 112 - amp(s) * 62]); }
+    h += ln([184, 120], [330, 120], '#cfc5b2', 2) + poly(ps, RED, 2.4) + dot(ps[90], 4.5, RED);
+    return h + txt(257, 144, 'tap size over time');
+  },
+  // BrainTrain: electrode map and pathway follow Tarun's dashboard. Trials are simulated: one opens, then one locks because the wrong side did the work.
+  brain(t) {
+    const u = t % 6, pass = Math.floor(t / 6) % 2 === 0, off = 1 - ease((u - 5.4) / .5), step = (s, d) => ease((u - s) / d) * off;
+    const lit = step(.3, .9), g1 = step(1.2, .3), g2 = step(1.9, .3), end = step(2.5, .4), open = pass ? end : 0;
+    let h = `<path d="M135 26 L142 12 L149 26" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="142" cy="84" r="60" fill="#fff" stroke="${INK}" stroke-width="3"/>`;
+    EEG.forEach(q => h += dot(q, 2.6, '#c9c0b0'));
+    const strip = (x, c, k) => [66, 81, 97].forEach(y => { h += dot([x, y], 10.5, c, (.28 * k).toFixed(2)) + dot([x, y], 5.2, c, (.15 + .85 * k).toFixed(2)); });
+    strip(118, BLUE, lit * (pass ? .12 : 1)); strip(166, PINK, lit * (pass ? 1 : .3));
+    const way = 'M166 81 C150 122 96 118 44 106';
+    h += `<path d="${way}" fill="none" stroke="#b9ad98" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/>`;
+    if (open > .01) h += `<path d="${way}" pathLength="1" fill="none" stroke="${PINK}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${open.toFixed(3)} 2"/>`;
+    const f = [0, 1, 2, 3].map(i => [[17 + i * 7, 104], [17 + i * 7 + (i - 1.5) * 3 * open, 93 - [15, 21, 20, 13][i] * open]]).concat([[[36, 112], [40 + 8 * open, 106 - 8 * open]]]);
+    f.forEach(([p, q]) => h += ln(p, q, INK, 9.5)); h += `<rect x="12" y="98" width="30" height="27" rx="9" fill="#f0c9a4" stroke="${INK}" stroke-width="2"/>`; f.forEach(([p, q]) => h += ln(p, q, '#f0c9a4', 6));
+    const gate = (y, name, k, ok) => { const c = ok ? TEAL : RED; return `<circle cx="228" cy="${y}" r="9" fill="#ece3d0"/><g opacity="${k.toFixed(2)}">${dot([228, y], 9, c)}<path d="${ok ? `M224 ${y} l3 3.5 l5.5 -7` : `M224.5 ${y - 3.5} l7 7 m0 -7 l-7 7`}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>` + txt(243, y + 4.5, name, { a: 'start', c: INK, z: 12.5 }); };
+    h += gate(50, 'response', g1, true) + gate(78, 'injured side', g2, pass);
+    h += `<rect x="219" y="102" width="112" height="27" rx="13.5" fill="#ece3d0"/><g opacity="${end.toFixed(2)}"><rect x="219" y="102" width="112" height="27" rx="13.5" fill="${pass ? TEAL : RED}"/>${txt(275, 120, pass ? 'OPEN' : 'LOCKED', { c: '#fff', z: 14, w: 600 })}</g>`;
+    return h + txt(142, 170, 'imagine moving left hand', { c: INK });
+  },
+  clock(t) {
+    const u = (t * .8 + .94) % 14, at = Math.min(u, 12), on = ease(u / .5) * (1 - ease((u - 13.2) / .8)); let h = '', st = 0, best = 9;
+    LINKS.forEach(([i, j]) => h += ln(MAP[i].p, MAP[j].p, '#b9ad98', 1.8));
+    MAP.forEach(n => {
+      const d = n.at === undefined ? 9 : Math.abs(n.at - at), k = on * (1 - ease((d - .5) / .35)); if (d < best) { best = d; st = n.c; }
+      if (k > .02) h += dot(n.p, (n.r + 4.5).toFixed(1), 'none', k.toFixed(2), `stroke="${INK}" stroke-width="2.2"`);
+      h += dot(n.p, n.r.toFixed(1), STATES[n.c][1]);
+    });
+    const lab = STATES[st];
+    return h + txt(184, 34, 'workout', { c: '#24803d' }) + dot([170 - lab[0].length * 4.2 - 9, 167.5], 4.5, lab[1], on.toFixed(2)) + `<g opacity="${on.toFixed(2)}">` + txt(170, 172, lab[0], { c: INK, z: 14 }) + '</g>';
+  },
+};
+const vis = $$('[data-vis]').map(el => ({ el, f: VIS[el.dataset.vis], on: true, card: el.closest('.card') }));
+const io = new IntersectionObserver(es => es.forEach(e => { vis.find(v => v.el === e.target).on = e.isIntersecting; }));
+vis.forEach(v => { v.el.innerHTML = v.f(3.2); io.observe(v.el); });
+if (!calm) { let last = 0; const t0 = performance.now(); requestAnimationFrame(function f(n) { if (n - last > 32 && !player.open) { last = n; for (const v of vis) if (v.on && !v.card.classList.contains('flipped')) v.el.innerHTML = v.f((n - t0) / 1000 + 3.2); } requestAnimationFrame(f); }); }
+
+/* ---------- start ---------- */
+function relayout() { placePins(); S.forEach(s => s.mx = null); layout(); }
+relayout(); addEventListener('resize', relayout); addEventListener('load', relayout);
+document.fonts && document.fonts.ready.then(relayout); new ResizeObserver(relayout).observe(board);
+if (!calm) S.forEach((s, i) => { for (const p of [s.sh, s.st]) { p.style.strokeDasharray = 1; p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, delay: 150 + i * 110, fill: 'backwards', easing: 'ease-out' }).onfinish = () => p.style.strokeDasharray = ''; } });
+</script>
+</body>
+</html>

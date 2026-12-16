@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BrainTrain: a dual-gate EEG check</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --desk:#eadfca; --paper:#fbf7ee; --ink:#2b2a28; --muted:#857d70; --rule:#d9cfbd; --sig:#e0457b;
+  --f-title:'IBM Plex Sans',system-ui,sans-serif; --f-body:'IBM Plex Sans',system-ui,sans-serif;
+  --f-label:'IBM Plex Sans',system-ui,sans-serif; --f-num:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--desk);color:var(--ink);font-family:var(--f-body);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px}
+.card{width:100%;max-width:1000px;background:var(--paper);border-radius:4px;padding:14px 16px 18px;position:relative;transform:rotate(.25deg);
+  box-shadow:0 2px 0 rgba(80,60,20,.06),0 18px 40px -12px rgba(80,55,15,.35)}
+.pin{position:absolute;top:-9px;left:50%;width:18px;height:18px;border-radius:50%;transform:translateX(-50%);
+  background:radial-gradient(circle at 35% 35%,#8fe0da,#1f7d78 70%);box-shadow:0 3px 4px rgba(0,0,0,.25)}
+svg{display:block;width:100%;height:auto}
+.ft{font-family:var(--f-title)} .fl{font-family:var(--f-label)} .fn{font-family:var(--f-num)}
+.hd{padding:10px 4px 12px}
+.eyebrow{margin:0;font:600 12px var(--f-label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.headline{margin:6px 0 0;font:500 25px/1.3 var(--f-label);letter-spacing:-.01em;max-width:44ch}
+@media (max-width:640px){.headline{font-size:20px}}
+.top{display:flex;justify-content:flex-start;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 4px 0}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 13px;font:600 11.5px var(--f-title);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:2px 4px 0}
+.play{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}
+.play svg{width:13px;height:13px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps button{border:1.5px solid var(--rule);border-radius:999px;padding:6px 11px;font:600 11px var(--f-title);letter-spacing:.06em;text-transform:uppercase;background:transparent;color:var(--muted);cursor:pointer}
+.steps button[aria-current="step"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.caption{font-family:var(--f-body);font-size:15.5px;line-height:1.6;margin:10px 4px 0;min-height:4.4em;max-width:78ch}
+button:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+@media (max-width:640px){.caption{font-size:15px}}
+body.embed{padding:0;background:transparent;min-height:0;display:block}
+body.embed .card{transform:none;box-shadow:none;background:transparent;padding:0;max-width:none}
+body.embed .pin,body.embed .hd{display:none}
+body.embed .caption{min-height:6.4em}
+@media (max-width:640px){.seg button{padding:7px 10px;font-size:10.5px;letter-spacing:.03em}}
+</style>
+</head>
+<body>
+<div class="card">
+  <span class="pin" aria-hidden="true"></span>
+  <header class="hd">
+    <p class="eyebrow">Personal project · Dec 2025 – Jan 2026</p>
+    <h2 class="headline">BrainTrain: the hand opens only if the injured side of the brain does the work.</h2>
+  </header>
+  <div class="top">
+    <div class="seg" role="group" aria-label="Which trial to play">
+      <button data-mode="open" aria-pressed="true">Both gates pass</button>
+      <button data-mode="wrong" aria-pressed="false">Wrong side</button>
+      <button data-mode="weak" aria-pressed="false">Too weak</button>
+    </div>
+  </div>
+
+  <svg id="scene" viewBox="0 24 1000 812" role="img" aria-labelledby="svgTitle svgDesc">
+    <title id="svgTitle">BrainTrain: two EEG gates that control a stroke orthosis</title>
+    <desc id="svgDesc">A simulated patient with a right-side stroke and a weak left hand imagines gripping. EEG from the two motor strips shows how much each side gets quieter. Trials are cleaned, a frequency band is chosen, and the first half of the trials sets two thresholds. Gate 1 checks that power on the stroke side dropped at least 1.5 standard deviations below its break-period average. Gate 2 checks that the laterality index is above zero and above the healthy-hand floor. The orthosis opens only if both gates pass.</desc>
+    <defs>
+      <marker id="ah-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <clipPath id="trClip"><rect id="trClipR" x="560" y="60" width="0" height="200"/></clipPath>
+      <clipPath id="headR"><rect x="235" y="60" width="130" height="260"/></clipPath>
+    </defs>
+    <g id="all">
+      <g id="g1">
+        <text x="40" y="50" class="ft" font-size="14" font-weight="600" letter-spacing="1.1" fill="#2b2a28">IMAGINE A GRIP</text>
+        <text x="40" y="69" class="fl" font-size="13" fill="#857d70">simulated patient</text>
+        <path d="M222 84L235 62L248 84" fill="#fff" stroke="#2b2a28" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="235" cy="190" r="110" fill="#fff" stroke="#2b2a28" stroke-width="2.4"/>
+        <circle cx="235" cy="190" r="108" fill="#e0457b" fill-opacity=".07" clip-path="url(#headR)"/>
+        <text x="352" y="92" class="fl" font-size="13" font-weight="600" fill="#b8325f">stroke side</text>
+        <text x="118" y="104" class="fl" font-size="13" font-weight="600" fill="#1d4f91" text-anchor="end">healthy side</text>
+        <path id="wayR" d="M191 185C215 268 330 256 412 232" fill="none" stroke="#b9b0a0" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+        <path id="wayL" d="M279 185C255 268 140 256 66 232" fill="none" stroke="#b9b0a0" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+        <path id="wayGlow" d="M279 185C255 268 140 256 66 232" fill="none" stroke="#e0457b" stroke-opacity=".22" stroke-width="13" stroke-linecap="round" pathLength="1" stroke-dasharray="0 2"/>
+        <path id="wayOn" d="M279 185C255 268 140 256 66 232" fill="none" stroke="#e0457b" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="0 2"/>
+        <circle id="wayDot" r="5" fill="#fff" stroke="#e0457b" stroke-width="2.5" opacity="0"/>
+        <g id="elecs"></g>
+        <g id="miniHands"></g>
+        <text x="46" y="274" class="fl" font-size="13" font-weight="600" fill="#b8325f" text-anchor="middle">left hand</text>
+        <text x="46" y="290" class="fl" font-size="12.5" fill="#857d70" text-anchor="middle">weak</text>
+        <text x="432" y="274" class="fl" font-size="13" font-weight="600" fill="#1d4f91" text-anchor="middle">right hand</text>
+        <text x="235" y="322" class="fl" font-size="12.5" fill="#857d70" text-anchor="middle">each side of the brain moves the opposite hand</text>
+      </g>
+
+      <g id="g1b">
+        <text x="510" y="50" class="ft" font-size="14" font-weight="600" letter-spacing="1.1" fill="#2b2a28">ONE 8-SECOND TRIAL</text>
+        <text x="960" y="50" class="fl" font-size="12.5" fill="#857d70" text-anchor="end">simulated EEG, slowed down</text>
+        <rect x="675" y="66" width="230" height="188" rx="4" fill="#2f8f8b" fill-opacity=".08"/>
+        <text x="546" y="106" class="fn" font-size="13" fill="#b8325f" text-anchor="end">C4</text>
+        <text x="546" y="122" class="fl" font-size="12" fill="#857d70" text-anchor="end">stroke</text>
+        <text x="546" y="196" class="fn" font-size="13" fill="#1d4f91" text-anchor="end">C3</text>
+        <text x="546" y="212" class="fl" font-size="12" fill="#857d70" text-anchor="end">healthy</text>
+        <g clip-path="url(#trClip)"><path id="tr4" fill="none" stroke="#e0457b" stroke-width="1.5" stroke-linejoin="round"/><path id="tr3" fill="none" stroke="#3a78d4" stroke-width="1.5" stroke-linejoin="round"/></g>
+        <line id="head" x1="560" x2="560" y1="66" y2="282" stroke="#2b2a28" stroke-width="1.5"/>
+        <g id="tl"></g>
+        <text id="erdTag" x="790" y="322" class="fl" font-size="13.5" font-weight="600" fill="#2b2a28" text-anchor="middle" opacity="0"></text>
+      </g>
+
+      <g id="g2">
+        <text x="40" y="366" class="ft" font-size="14" font-weight="600" letter-spacing="1.1" fill="#2b2a28">CLEAN + SPLIT</text>
+        <text x="172" y="366" class="fl" font-size="12.5" fill="#857d70">40 trials per person, outliers dropped</text>
+        <g id="sq"></g>
+        <g id="halves" opacity="0"></g>
+        <rect x="40" y="452" width="10" height="10" rx="2" fill="#e0457b"/><text x="56" y="462" class="fl" font-size="12.5" fill="#857d70">weak hand</text>
+        <rect x="132" y="452" width="10" height="10" rx="2" fill="#3a78d4"/><text x="148" y="462" class="fl" font-size="12.5" fill="#857d70">healthy hand</text>
+      </g>
+      <g id="g2b">
+        <text x="560" y="366" class="ft" font-size="14" font-weight="600" letter-spacing="1.1" fill="#2b2a28">PICK A BAND</text>
+        <text x="668" y="366" class="fl" font-size="12.5" fill="#857d70">which one separates imagery from break best?</text>
+        <g id="bands"></g>
+      </g>
+
+      <g id="g3">
+        <rect id="p1" x="40" y="490" width="290" height="270" rx="8" fill="#fff" stroke="#d9cfbd" stroke-width="1.5"/>
+        <text x="56" y="516" class="ft" font-size="14" font-weight="600" letter-spacing="1" fill="#2b2a28">GATE 1 · ERD</text>
+        <text x="56" y="535" class="fl" font-size="13" fill="#857d70">Did the stroke side get quieter?</text>
+        <g id="d1"></g>
+        <text x="185" y="742" class="fl" font-size="12.5" fill="#857d70" text-anchor="middle">← quieter · power on the stroke side</text>
+      </g>
+      <g id="g4">
+        <rect id="p2" x="360" y="490" width="290" height="270" rx="8" fill="#fff" stroke="#d9cfbd" stroke-width="1.5"/>
+        <text x="376" y="516" class="ft" font-size="14" font-weight="600" letter-spacing="1" fill="#2b2a28">GATE 2 · LATERALITY</text>
+        <text x="376" y="535" class="fl" font-size="13" fill="#857d70">Did the stroke side do the work?</text>
+        <g id="d2"></g>
+        <text x="505" y="742" class="fl" font-size="12.5" fill="#857d70" text-anchor="middle">LI = (healthy − stroke) / (healthy + stroke)</text>
+      </g>
+      <g id="badges"></g>
+      <g id="g6">
+        <path id="w1" d="M185 762V806H664" fill="none" stroke="#b9b0a0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path id="w2" d="M505 762V794H664" fill="none" stroke="#b9b0a0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path id="w3" d="M716 800H825V768" fill="none" stroke="#b9b0a0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect id="and" x="664" y="784" width="52" height="32" rx="16" fill="#fbf7ee" stroke="#2b2a28" stroke-width="1.8"/>
+        <text x="690" y="805" class="ft" font-size="13" font-weight="600" fill="#2b2a28" text-anchor="middle">both?</text>
+        <rect id="p3" x="680" y="490" width="280" height="270" rx="8" fill="#fff" stroke="#d9cfbd" stroke-width="1.5"/>
+        <text x="696" y="516" class="ft" font-size="14" font-weight="600" letter-spacing="1" fill="#2b2a28">ORTHOSIS</text>
+        <text x="696" y="535" class="fl" font-size="13" fill="#857d70">a motor pulls the fingers open</text>
+        <g id="hand"></g>
+        <rect id="pill" x="750" y="712" width="140" height="34" rx="17" fill="#ece3d0"/>
+        <text id="pillT" x="820" y="735" class="ft" font-size="16" font-weight="600" letter-spacing="1" fill="#857d70" text-anchor="middle">LOCKED</text>
+      </g>
+    </g>
+  </svg>
+
+  <div class="bar">
+    <button class="play" id="play" aria-label="Pause">
+      <svg id="icoPause" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg>
+      <svg id="icoPlay" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" style="display:none"><path d="M3 1.5L12.5 7L3 12.5Z" fill="currentColor"/></svg>
+    </button>
+    <ol class="steps" id="steps"></ol>
+  </div>
+  <p class="caption" id="cap" aria-live="polite"></p>
+</div>
+
+<script>
+(() => {
+let offscreen = false;
+addEventListener('message', e => { if (e.data && e.data.type === 'anim-vis') offscreen = !e.data.on; });
+if (new URLSearchParams(location.search).has('embed')) {
+  document.body.classList.add('embed');
+  const post = () => parent.postMessage({ type: 'anim-h', h: Math.ceil(document.querySelector('.card').getBoundingClientRect().height) + 4 }, '*');
+  new ResizeObserver(post).observe(document.body); addEventListener('load', post);
+}
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const txt = (s, a, p) => { const e = el('text', a, p); e.textContent = s; return e; };
+const set = (e, a) => { for (const k in a) e.setAttribute(k, a[k]); };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => (x = clamp(x), x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+const mix = (a, b, k) => a + (b - a) * k;
+const C = { sig: '#e0457b', sigD: '#b8325f', blue: '#3a78d4', dark: '#1d4f91', teal: '#2f8f8b', red: '#c4232f', ink: '#2b2a28', muted: '#857d70', rule: '#d9cfbd', line: '#b9b0a0', skin: '#f0c9a4', skin2: '#e2b48b' };
+let seed = 5;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// ================= simulated trials =================
+// p4, p3: band power during imagery on the stroke side and the healthy side (1 = that person's break-period average)
+const G1 = { mean: 1, sd: .2 }, G2 = { mean: .36, sd: .14 }, K = 1.5;
+const CUT1 = G1.mean - K * G1.sd, CUT2 = Math.max(0, G2.mean - K * G2.sd);
+const S = [0, 7.5, 12, 16.5, 21, 26, 32];
+const STEPS = ['Imagine', 'Clean + band', 'Calibrate', 'Gate 1', 'Gate 2', 'Orthosis'];
+const CAL = [
+  'I filter the EEG, drop outlier trials, and compare three frequency bands. The band whose laterality best separates imagery from break (the highest R²) on the healthy hand’s trials is the one used from here on.',
+  'The clean trials are split in time order. The first half sets each person’s own thresholds: the weak hand’s break periods for Gate 1, and the healthy hand’s imagery for Gate 2. The second half is the test.'
+];
+const INTRO = 'A patient with a right-side stroke imagines gripping with the weak left hand. Imagining a movement makes mu and beta rhythms over the motor cortex quieter, which is called event-related desynchronization (ERD). ';
+const A1 = 'Gate 1 asks whether the stroke side really responded: its power has to fall at least 1.5 standard deviations below this person’s break-period average. ';
+const A2 = 'Gate 2 asks which side did the work. The laterality index (LI) has to be above 0, and no more than 1.5 standard deviations below this person’s healthy-hand average. ';
+const MODES = {
+  open: { p4: .3, p3: .78, tag: 'the stroke side gets quieter', caps: [INTRO + 'Here the stroke side responds most.', ...CAL, A1 + 'This trial clears it.', A2 + 'Here the stroke side did, so it passes.',
+    'Both gates pass, so the orthosis opens the hand. The goal is to reward the injured pathway itself, so that practice can help rebuild it. I test the gates on recordings from a public dataset of 50 stroke patients; the trial drawn here is simulated.'] },
+  wrong: { p4: .45, p3: .2, tag: 'the healthy side gets even quieter', caps: [INTRO + 'Here both sides respond, but the healthy side responds more.', ...CAL, A1 + 'This trial clears it, so Gate 1 alone would have opened the hand.', A2 + 'Here the healthy side did most of it, so LI is negative and the gate fails.',
+    'The orthosis stays locked. The healthy side was compensating, and opening now would reward the wrong pathway. Catching that is why there’s a second gate.'] },
+  weak: { p4: .9, p3: 1.4, tag: 'the stroke side barely changes', caps: [INTRO + 'Here the stroke side barely changes.', ...CAL, A1 + 'This drop is too small, so the gate fails.', A2 + 'The balance looks right here, so Gate 2 passes on its own.',
+    'The orthosis stays locked. The balance between the two sides looked right, but the stroke side never really responded, and both gates have to pass.'] }
+};
+for (const m of Object.values(MODES)) { m.li = (m.p3 - m.p4) / (m.p3 + m.p4); m.g1 = m.p4 <= CUT1; m.g2 = m.li > 0 && m.li >= CUT2; m.ok = m.g1 && m.g2; }
+let mode = 'open';
+
+// ================= stage 1: head, hands, traces =================
+const HX = 235, HY = 190, HS = .714;
+[['Fp1', -43, -136], ['Fp2', 43, -136], ['F7', -104, -75], ['F3', -61, -86], ['Fz', 0, -96], ['F4', 61, -86], ['F8', 104, -75], ['FT7', -120, -35], ['FCz', 0, -53], ['FT8', 120, -35], ['T3', -135, -1], ['Cz', 0, -7], ['T4', 135, -1], ['TP7', -120, 42], ['CPz', 0, 33], ['TP8', 120, 42], ['T5', -104, 79], ['P3', -61, 73], ['Pz', 0, 73], ['P4', 61, 73], ['T6', 104, 79], ['O1', -43, 122], ['Oz', 0, 131], ['O2', 43, 122]]
+  .forEach(([, x, y]) => el('circle', { cx: HX + x * HS, cy: HY + y * HS, r: 3.6, fill: '#cfc5b2' }, $('elecs')));
+const strip = (x, names, c, anchor, dx) => names.map((n, i) => { const y = HY - 33 + i * 28; const halo = el('circle', { cx: x, cy: y, r: 10, fill: c, opacity: .15 }, $('elecs')), core = el('circle', { cx: x, cy: y, r: 7, fill: c }, $('elecs')); txt(n, { x: x + dx, y: y + 4.5, class: 'fn', 'font-size': 12, fill: C.ink, 'text-anchor': anchor }, $('elecs')); return { halo, core }; });
+const st4 = strip(HX + 44, ['FC4', 'C4', 'CP4'], C.sig, 'start', 15), st3 = strip(HX - 44, ['FC3', 'C3', 'CP3'], C.blue, 'end', -15);
+const miniHand = (cx, flip) => { const g = el('g', { transform: `translate(${cx} 232) scale(${flip ? -1 : 1} 1)` }, $('miniHands')); const under = [], over = []; for (let i = 0; i < 5; i++) under.push(el('line', { stroke: C.ink, 'stroke-width': 10.5, 'stroke-linecap': 'round' }, g)); el('rect', { x: -15, y: -8, width: 30, height: 28, rx: 9, fill: C.skin, stroke: C.ink, 'stroke-width': 2 }, g); for (let i = 0; i < 5; i++) over.push(el('line', { stroke: C.skin, 'stroke-width': 7, 'stroke-linecap': 'round' }, g));
+  return o => { for (let i = 0; i < 5; i++) { const a = i < 4 ? { x1: -10.5 + i * 7, y1: -3, x2: -10.5 + i * 7 + (i - 1.5) * 3 * o, y2: -11 - [14, 20, 19, 12][i] * o } : { x1: 10, y1: 8, x2: 14 + 8 * o, y2: 3 - 8 * o }; set(under[i], a); set(over[i], a); } }; };
+const handL = miniHand(46, false), handR = miniHand(432, true);
+const TX0 = 560, TX1 = 960, tx = s => TX0 + (TX1 - TX0) * s / 8;
+[['cue', 0, 2, '#e6dccb'], ['imagine', 2, 6, '#a9d3d0'], ['break', 6, 8, '#d6cfe9']].forEach(([n, a, b, f]) => { el('rect', { x: tx(a), y: 264, width: tx(b) - tx(a) - 2, height: 12, rx: 2, fill: f }, $('tl')); txt(n, { x: (tx(a) + tx(b)) / 2, y: 294, class: 'fl', 'font-size': 13, fill: C.ink, 'text-anchor': 'middle' }, $('tl')); });
+set(document.querySelector('#g1b rect'), { x: tx(2), width: tx(6) - tx(2) - 2 });
+function trace(p, y0, sd) {
+  seed = sd; const ph = [rnd() * 6, rnd() * 6, rnd() * 6, rnd() * 6], amp = Math.sqrt(p); let d = '';
+  for (let x = 0; x <= 400; x += 1.3) { const s = x / 50, k = ease((s - 2) / .7) * (1 - ease((s - 5.8) / .7)), a = mix(1, amp, k), w = Math.sin(x * .62 + ph[0]) + .7 * Math.sin(x * .83 + ph[1]) + .45 * Math.sin(x * .41 + ph[2]) + .25 * Math.sin(x * 1.31 + ph[3]); d += (d ? 'L' : 'M') + (TX0 + x).toFixed(1) + ' ' + (y0 - w * a * 14).toFixed(1); }
+  return d;
+}
+
+// ================= stage 2: trials and bands =================
+seed = 21;
+const hands = Array.from({ length: 40 }, (_, i) => i % 2).map(v => [rnd(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);   // 1 = weak hand
+const BAD = new Set([4, 13, 22, 27, 36]), clean = hands.map((_, i) => i).filter(i => !BAD.has(i)), nCal = Math.floor(clean.length / 2), firstTest = clean[nCal];
+const sqx = (i, k) => 40 + i * 10.9 + (i >= firstTest ? 16 * k : 0);
+const sq = hands.map((h, i) => { const r = el('rect', { y: 384, width: 8.6, height: 18, rx: 2, fill: h ? C.sig : C.blue }, $('sq')), x = BAD.has(i) ? el('path', { stroke: C.ink, 'stroke-width': 1.6, 'stroke-linecap': 'round', opacity: 0 }, $('sq')) : null; return { r, x }; });
+const now = clean.slice(nCal).filter(i => hands[i])[2], ring = el('rect', { y: 380, width: 14.6, height: 26, rx: 4, fill: 'none', stroke: C.ink, 'stroke-width': 2, opacity: 0 }, $('sq'));
+{ const a = sqx(firstTest - 1, 1) + 8, b = sqx(firstTest, 1), e = sqx(39, 1) + 8.6, m = (p, q) => `M${p} 410V415H${q}V410`;
+  el('path', { d: m(40, a), fill: 'none', stroke: C.ink, 'stroke-width': 1.4 }, $('halves')); el('path', { d: m(b, e), fill: 'none', stroke: C.ink, 'stroke-width': 1.4 }, $('halves'));
+  txt('first half: calibrate', { x: (40 + a) / 2, y: 432, class: 'fl', 'font-size': 13, 'font-weight': 600, fill: C.ink, 'text-anchor': 'middle' }, $('halves')); txt('second half: test', { x: (b + e) / 2, y: 432, class: 'fl', 'font-size': 13, 'font-weight': 600, fill: C.ink, 'text-anchor': 'middle' }, $('halves')); }
+const bandEls = [['mu', '8–13 Hz', .42], ['beta', '13–30 Hz', .85], ['mu + beta', '8–30 Hz', .66]].map(([n, hz, v], i) => { const y = 392 + i * 26, g = $('bands'); const nm = txt(n, { x: 560, y: y + 4, class: 'fl', 'font-size': 13, 'font-weight': 600, fill: C.ink }, g); txt(hz, { x: 632, y: y + 4, class: 'fn', 'font-size': 12, fill: C.muted }, g); el('rect', { x: 712, y: y - 7, width: 160, height: 13, rx: 6.5, fill: '#ece3d0' }, g); return { nm, v, bar: el('rect', { x: 712, y: y - 7, width: 0, height: 13, rx: 6.5, fill: C.line }, g) }; });
+const bandTag = txt('highest R²', { x: 882, y: 422, class: 'fl', 'font-size': 13, 'font-weight': 600, fill: C.teal, opacity: 0 }, $('bands'));
+
+// ================= stages 3-5: gates =================
+const BASE = 690, BH = 84;
+function gate(g, x0, x1, v0, v1, G, cut, passLow, col, cutLbl, popLbl) {
+  const X = v => x0 + (x1 - x0) * (v - v0) / (v1 - v0), bell = v => BH * Math.exp(-.5 * ((v - G.mean) / G.sd) ** 2);
+  const zone = el('rect', { x: passLow ? x0 : X(cut), y: 554, width: passLow ? X(cut) - x0 : x1 - X(cut), height: BASE - 554, fill: C.teal, 'fill-opacity': .1 }, g);
+  const zl = txt('pass', { x: passLow ? x0 + 6 : x1 - 6, y: 570, class: 'fl', 'font-size': 12.5, 'font-weight': 600, fill: C.teal, 'text-anchor': passLow ? 'start' : 'end' }, g);
+  let d = ''; for (let i = 0; i <= 60; i++) { const v = clamp(G.mean + (i / 60 * 6 - 3) * G.sd, v0, v1); d += (i ? 'L' : 'M') + X(v).toFixed(1) + ' ' + (BASE - bell(v)).toFixed(1); }
+  const fill = el('path', { d: d + `L${X(Math.min(v1, G.mean + 3 * G.sd))} ${BASE}L${X(Math.max(v0, G.mean - 3 * G.sd))} ${BASE}Z`, fill: col, 'fill-opacity': .13 }, g), curve = el('path', { d, fill: 'none', stroke: col, 'stroke-width': 2, pathLength: 1, 'stroke-dasharray': '0 2' }, g);
+  el('line', { x1: x0, x2: x1, y1: BASE, y2: BASE, stroke: C.ink, 'stroke-width': 1.5, 'stroke-linecap': 'round' }, g);
+  const pop = txt(popLbl, { x: X(G.mean) + (passLow ? 0 : 9), y: BASE - BH - 8, class: 'fl', 'font-size': 12, fill: col, 'text-anchor': 'middle' }, g);
+  const cl = el('line', { x1: X(cut), x2: X(cut), y1: 554, y2: BASE + 6, stroke: C.ink, 'stroke-width': 1.8, 'stroke-dasharray': '5 4' }, g), ct = txt(cutLbl, { x: X(cut) - (passLow ? 0 : 4), y: BASE + 22, class: 'fn', 'font-size': 12, fill: C.ink, 'text-anchor': passLow ? 'middle' : 'start' }, g);
+  return { X, zone, zl, fill, curve, pop, cl, ct };
+}
+const A = gate($('d1'), 56, 314, 0, 1.6, G1, CUT1, true, C.sigD, 'mean − 1.5 SD', 'break periods'), B = gate($('d2'), 376, 634, -.7, .8, G2, CUT2, false, C.dark, 'mean − 1.5 SD', 'healthy hand');
+el('line', { x1: B.X(0), x2: B.X(0), y1: BASE - 5, y2: BASE + 5, stroke: C.ink, 'stroke-width': 1.5 }, $('d2')); txt('0', { x: B.X(0), y: BASE + 22, class: 'fn', 'font-size': 12, fill: C.muted, 'text-anchor': 'middle' }, $('d2'));
+const Z = [-1.35, -.95, -.6, -.25, .1, .45, .85, 1.3, 1.7];
+const fly = (want, G, g, col) => clean.slice(0, nCal).filter(i => hands[i] === want).slice(0, 9).map((i, k) => ({ i, to: [g.X(G.mean + Z[(k * 4) % 9] * G.sd), BASE - 7], c: el('circle', { r: 4.2, fill: col, stroke: '#fff', 'stroke-width': 1, opacity: 0 }, $('badges')) }));
+const fl = [...fly(1, G1, A, C.sig), ...fly(0, G2, B, C.blue)];
+const mark = () => { const g = el('g', { opacity: 0 }, $('badges')); el('path', { d: 'M0 0L-8 -13H8Z', fill: C.ink }, g); const t = txt('this trial', { y: -19, class: 'fl', 'font-size': 13, 'font-weight': 600, fill: C.ink, 'text-anchor': 'middle' }, g); return { g, t }; };
+const m1 = mark(), m2 = mark();
+const badge = x => { const g = el('g', { opacity: 0 }, $('badges')), r = el('rect', { x: x - 62, y: 500, width: 62, height: 24, rx: 12 }, g), t = txt('', { x: x - 31, y: 517, class: 'ft', 'font-size': 13, 'font-weight': 600, 'letter-spacing': .8, fill: '#fff', 'text-anchor': 'middle' }, g); return { g, r, t }; };
+const b1 = badge(318), b2 = badge(638);
+
+// ================= stage 6: orthosis, seen from the side =================
+const H = $('hand'), path = (c, w, p = H) => el('path', { fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, p);
+const FING = [{ o: [-3, 5], c: C.skin2, k: 1.07 }, { o: [0, 0], c: C.skin, k: 1 }].map(f => ({ ...f, a: path(C.ink, 22), b: path(f.c, 17.5) }));
+const armA = path(C.ink, 46), armB = path(C.skin, 41.5), thA = path(C.ink, 20), thB = path(C.skin, 15.5);
+set(armA, { d: 'M706 652L790 640L826 634' }); set(armB, { d: 'M706 652L790 640L826 634' });
+el('rect', { x: 681.2, y: 600, width: 14, height: 100, fill: '#fff' }, H);
+el('path', { d: 'M716 625L768 617L775 665L722 673Z', fill: C.dark, stroke: C.ink, 'stroke-width': 2, 'stroke-linejoin': 'round' }, H);
+el('path', { d: 'M768 619L826 611', stroke: C.dark, 'stroke-width': 8, 'stroke-linecap': 'round' }, H);
+const cable = path(C.ink, 2.4), rings = [0, 1, 2].map(() => path(C.dark, 7));
+el('circle', { cx: 744, cy: 606, r: 17, fill: '#fbf7ee', stroke: C.ink, 'stroke-width': 2.4 }, H);
+const wheel = el('path', { d: 'M744 594V618M732 606H756', stroke: C.ink, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, H);
+el('circle', { cx: 744, cy: 606, r: 4, fill: C.ink }, H); txt('motor', { x: 744, y: 580, class: 'fl', 'font-size': 12.5, fill: C.muted, 'text-anchor': 'middle' }, H);
+function drawHand(o) {
+  const ang = [mix(58, -4, o), mix(150, 2, o), mix(205, 8, o)].map(a => a * Math.PI / 180), len = [34, 27, 20];
+  const pts = (bx, by, k) => { const p = [[bx, by]]; ang.forEach((a, i) => { const q = p[i]; p.push([q[0] + Math.cos(a) * len[i] * k, q[1] + Math.sin(a) * len[i] * k]); }); return p; };
+  const D = p => p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
+  FING.forEach(f => { const d = D(pts(838 + f.o[0], 628 + f.o[1], f.k)); f.a.setAttribute('d', d); f.b.setAttribute('d', d); });
+  const p = pts(838, 628, 1), top = []; ang.forEach((a, i) => { const m = [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2], n = [Math.sin(a), -Math.cos(a)]; top.push([m[0] + n[0] * 15, m[1] + n[1] * 15]); rings[i].setAttribute('d', `M${m[0] + n[0] * 12} ${m[1] + n[1] * 12}L${m[0] - n[0] * 10} ${m[1] - n[1] * 10}`); });
+  cable.setAttribute('d', D([[744, 589], [826, 602], ...top]));
+  const ta = [mix(38, 48, o), mix(-12, 30, o)].map(a => a * Math.PI / 180), q1 = [812 + Math.cos(ta[0]) * 26, 650 + Math.sin(ta[0]) * 26], th = D([[812, 650], q1, [q1[0] + Math.cos(ta[1]) * 21, q1[1] + Math.sin(ta[1]) * 21]]);
+  thA.setAttribute('d', th); thB.setAttribute('d', th); wheel.setAttribute('transform', `rotate(${-150 * o} 744 606)`);
+}
+
+// ================= narrow screens: follow the active stage =================
+const CAM = [[0, 2, 60, 466], [2.6, 496, 60, 480], [S[1], 20, 300, 490], [S[1] + 2, 540, 300, 440], [S[2], 24, 376, 640], [S[3], 30, 480, 310], [S[4], 350, 480, 310], [S[5], 666, 480, 310]];
+const scene = $('scene'), RATIO = .92;
+function camera(t) {
+  if (scene.clientWidth >= 620) { scene.setAttribute('viewBox', '0 24 1000 812'); return; }
+  let i = CAM.length - 1; while (i && CAM[i][0] > t) i--;
+  const a = CAM[Math.max(0, i - 1)], b = CAM[i], k = i ? ease((t - b[0]) / .7) : 1, w = mix(a[3], b[3], k), cy = c => c[0] >= S[3] ? 626 : c[0] >= S[2] ? 640 : c[0] > S[1] ? 540 : c[0] === S[1] ? 566 : 180;
+  const x = mix(a[1], b[1], k), y = mix(cy(a), cy(b), k) - w * RATIO / 2; scene.setAttribute('viewBox', `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${(w * RATIO).toFixed(1)}`);
+}
+
+// ================= render =================
+const inn = (t, s, d) => ease((t - s) / d), T = S[6];
+function dim(t, from, to, extra) { let o = clamp((t - (S[from - 1] - (from > 1 ? .3 : 0))) / .5); if (t > S[to]) o = mix(1, .42, clamp((t - S[to]) / .5)); if (extra) o = Math.max(o, clamp((t - extra) / .5)); return o.toFixed(3); }
+function render(t) {
+  const M = MODES[mode]; camera(t);
+  $('all').style.opacity = t < .3 ? t / .3 : t > T - .4 ? (T - t) / .4 : 1;
+  const L = { g1: dim(t, 1, 1, S[5]), g1b: dim(t, 1, 1), g2: dim(t, 2, 3), g2b: dim(t, 2, 2), g3: dim(t, 3, 4, S[5]), g4: dim(t, 3, 5, S[5]), badges: clamp((t - S[2] + .3) / .3), g6: dim(t, 6, 6) };
+  for (const k in L) $(k).setAttribute('opacity', L[k]);
+  // 1 imagine: an electrode grows as its side gets quieter (more ERD)
+  const s = clamp((t - .6) / 5.6) * 8, live = t < S[1] ? ease((s - 2) / .9) * (1 - .6 * ease((s - 6) / .8)) : .4, glow = t >= S[5] ? 1 : live;
+  $('trClipR').setAttribute('width', tx(s) - TX0); set($('head'), { x1: tx(s), x2: tx(s), opacity: s < 8 ? 1 : 0 });
+  [[st4, M.p4], [st3, M.p3]].forEach(([g, p]) => { const e = clamp(1 - p) * glow; g.forEach(q => { set(q.halo, { r: 9 + 11 * e, opacity: .12 + .24 * e }); q.core.setAttribute('opacity', .3 + .7 * e); }); });
+  $('erdTag').setAttribute('opacity', inn(s, 4, .8)); $('erdTag').textContent = M.tag;
+  // 2 clean + band
+  const t2 = t - S[1], t3 = t - S[2], split = inn(t3, 0, .6);
+  sq.forEach((q, i) => { const a = inn(t2, .02 * i, .25), x = sqx(i, split), bad = BAD.has(i) ? inn(t2, 1.1, .4) : 0; set(q.r, { x, opacity: (a * (1 - .78 * bad)).toFixed(2) }); if (q.x) set(q.x, { d: `M${x - .5} 388L${x + 9} 398M${x + 9} 388L${x - .5} 398`, opacity: bad }); });
+  bandEls.forEach((b, i) => { const k = inn(t2, 2 + .2 * i, .8), win = i === 1 ? inn(t2, 3.2, .4) : 0; set(b.bar, { width: 160 * b.v * k, fill: win > .5 ? C.teal : C.line }); b.nm.setAttribute('fill', win > .5 ? C.teal : C.ink); }); bandTag.setAttribute('opacity', inn(t2, 3.2, .4));
+  // 3 calibrate
+  $('halves').setAttribute('opacity', split);
+  fl.forEach((f, k) => { const u = inn(t3, .7 + .07 * (k % 9) + (k > 8 ? .5 : 0), .9), x0 = sqx(f.i, 1) + 4, y0 = 393; set(f.c, { cx: mix(x0, f.to[0], u), cy: mix(y0, f.to[1], u) - 30 * Math.sin(Math.PI * u), opacity: u > 0 ? (t > S[3] ? mix(1, .55, clamp(t - S[3])) : 1) : 0 }); });
+  [A, B].forEach((g, i) => { const d = 1.9 + .5 * i, c = inn(t3, d, .8), z = inn(t3, d + .8, .5); g.curve.setAttribute('stroke-dasharray', `${c} 2`); g.fill.setAttribute('opacity', c); g.pop.setAttribute('opacity', c); [g.zone, g.zl, g.cl, g.ct].forEach(e => e.setAttribute('opacity', z)); });
+  set(ring, { x: sqx(now, 1) - 3, opacity: inn(t, S[3], .4) });
+  // 4 and 5: this trial against each threshold
+  const run = (m, b, g, t0, from, to, ok) => { const u = inn(t, t0 + .7, 1.5), r = inn(t, t0 + 2.4, .35), x = g.X(mix(from, to, u)); m.g.setAttribute('transform', `translate(${x.toFixed(1)} ${BASE - 13})`); m.g.setAttribute('opacity', inn(t, t0 + .2, .4)); m.t.setAttribute('x', clamp(x, g.X.lo + 32, g.X.hi - 32) - x); b.g.setAttribute('opacity', r); b.r.setAttribute('fill', ok ? C.teal : C.red); b.t.textContent = ok ? 'PASS' : 'FAIL'; return r; };
+  A.X.lo = 56; A.X.hi = 314; B.X.lo = 376; B.X.hi = 634;
+  const r1 = run(m1, b1, A, S[3], 1, M.p4, M.g1), r2 = run(m2, b2, B, S[4], 0, M.li, M.g2);
+  $('p1').setAttribute('stroke', r1 > .5 ? (M.g1 ? C.teal : C.red) : C.rule); $('p2').setAttribute('stroke', r2 > .5 ? (M.g2 ? C.teal : C.red) : C.rule);
+  // 6 orthosis
+  const t6 = t - S[5], w = inn(t6, .3, .4) > .5, dec = inn(t6, .9, .3) > .5, col = M.ok ? C.teal : C.red, o = M.ok ? inn(t6, 1.5, 1.5) : .07 * Math.sin(Math.PI * clamp((t6 - 1.5) / .5));
+  $('w1').setAttribute('stroke', w ? (M.g1 ? C.teal : C.red) : C.line); $('w2').setAttribute('stroke', w ? (M.g2 ? C.teal : C.red) : C.line); $('w3').setAttribute('stroke', dec ? col : C.line); $('and').setAttribute('stroke', dec ? col : C.ink);
+  $('p3').setAttribute('stroke', dec ? col : C.rule); $('pill').setAttribute('fill', dec ? col : '#ece3d0'); $('pillT').setAttribute('fill', dec ? '#fff' : C.muted); $('pillT').textContent = dec ? (M.ok ? 'OPEN' : 'LOCKED') : 'WAITING';
+  drawHand(o); handL(t6 > 0 ? (M.ok ? o : 0) : 0); handR(.9);
+  const wy = M.ok ? inn(t6, 1, 1.2) : 0; for (const id of ['wayOn', 'wayGlow']) { $(id).setAttribute('stroke-dasharray', `${wy} 2`); $(id).setAttribute('opacity', wy > 0 ? 1 : 0); }
+  if (wy >= 1) { const P = $('wayOn'), q = P.getPointAtLength(P.getTotalLength() * ((t6 * .7) % 1)); set($('wayDot'), { cx: q.x, cy: q.y, opacity: 1 }); } else $('wayDot').setAttribute('opacity', 0);
+  let k = 1; for (; k < 6; k++) if (t < S[k]) break; setStage(k);
+}
+
+// ================= controls =================
+let shown = 0, t = 0, playing = true, last = null;
+const stepBtns = STEPS.map((n, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => { t = playing ? S[i] + .01 : Math.min(S[i + 1] - .05, T - 1); }); li.appendChild(b); $('steps').appendChild(li); return b; });
+function setStage(k) { if (k === shown) return; shown = k; $('cap').textContent = MODES[mode].caps[k - 1]; stepBtns.forEach((b, i) => i === k - 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')); }
+function build() { const M = MODES[mode]; $('tr4').setAttribute('d', trace(M.p4, 110, 3)); $('tr3').setAttribute('d', trace(M.p3, 200, 9)); shown = 0; }
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { if (mode === b.dataset.mode) return; mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); build(); if (playing) t = 0; }));
+const syncPlay = () => { $('icoPause').style.display = playing ? '' : 'none'; $('icoPlay').style.display = playing ? 'none' : ''; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
+$('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+build();
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; t = T - 1; }
+syncPlay();
+function frame(n) { if (last == null) last = n; if (offscreen) { last = n; requestAnimationFrame(frame); return; } const dt = Math.min(.1, (n - last) / 1000); last = n; if (playing) { t += dt; if (t >= T) t = 0; } render(t); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
