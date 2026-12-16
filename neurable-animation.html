@@ -61,7 +61,7 @@ button:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
 
   <svg id="scene" viewBox="0 22 1000 900" role="img" aria-labelledby="svgTitle svgDesc">
     <title id="svgTitle">Auditory steady-state response pipeline for the Neurable MW75 Neuro headphones</title>
-    <desc id="svgDesc">A listener wears EEG headphones. The left ear hears a tone whose loudness wobbles 37 times a second and the right ear one that wobbles 43 times a second; the listener presses space when the attended ear's volume dips. The headphones' CSV, with a sample counter, and the lab GUI's XDF file, with event markers, are matched; samples go into a counter-indexed grid with gaps left empty, markers are placed on it, and trials with too much loss are dropped. A Lomb–Scargle spectrum shows peaks at 37 and 43 Hz. Planned next steps: CCA across the 12 channels, then a classifier for which ear is attended.</desc>
+    <desc id="svgDesc">A listener wears EEG headphones. The left ear hears a tone whose loudness wobbles 37 times a second and the right ear one that wobbles 43 times a second; the listener presses space when the attended ear's volume dips. The headphones' CSV, with a sample counter, and the lab GUI's XDF file, with event markers, are matched; samples go into a counter-indexed grid with gaps left empty, markers are placed on it, and trials with too much loss are dropped. A spectrum shows peaks at 37 and 43 Hz; Lomb–Scargle is one method being tested. CCA across the 12 channels is an option for the next step, followed by a planned classifier for which ear is attended.</desc>
     <defs>
       <marker id="ah-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
       <marker id="ah-mut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#857d70" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
@@ -158,7 +158,7 @@ button:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
       <!-- ============ 4 SPECTRUM ============ -->
       <g id="g4">
         <text x="600" y="566" class="ft" font-size="13" font-weight="600" letter-spacing="1.1" fill="#2b2a28">SPECTRUM</text>
-        <text x="600" y="584" class="fl" font-size="12" fill="#857d70">Lomb–Scargle per kept trial and channel · illustrative</text>
+        <text x="600" y="584" class="fl" font-size="12" fill="#857d70">testing Lomb–Scargle, not final · illustrative</text>
         <g id="bands"></g>
         <line x1="620" y1="712" x2="955" y2="712" stroke="#2b2a28" stroke-width="1.2"/>
         <g id="sTicks"></g>
@@ -171,7 +171,7 @@ button:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
       <g id="g5">
         <text x="40" y="788" class="ft" font-size="13" font-weight="600" letter-spacing="1.1" fill="#2b2a28">CCA</text>
         <rect x="76" y="775" width="94" height="18" rx="9" fill="none" stroke="#e0457b" stroke-width="1.3" stroke-dasharray="3 2.5"/>
-        <text x="123" y="788" class="ft" font-size="10" font-weight="600" letter-spacing=".9" fill="#b8325f" text-anchor="middle">IN PROGRESS</text>
+        <text x="123" y="788" class="ft" font-size="10" font-weight="600" letter-spacing=".9" fill="#b8325f" text-anchor="middle">ONE OPTION</text>
         <g id="chips"></g>
         <text id="flagTxt" x="40" y="896" class="fl" font-size="11.5" fill="#857d70" opacity="0">peak-to-peak outlier channels set aside</text>
         <g id="ccaLines"></g>
@@ -231,28 +231,28 @@ const MODES = {
   attn: {
     S: [0, 8, 13, 18, 22.5, 27, 32],
     groups: { g1: [1, 1], g2: [2, 2], g3: [3, 3], g4: [4, 4], g5: [5, 6], g6: [6, 6] },
-    steps: ['Listen', 'Record', 'Sync', 'Spectrum', 'CCA', 'Classify'],
+    steps: ['Listen', 'Record', 'Sync', 'Spectrum', 'CCA?', 'Classify'],
     codes: ['201', '202'],
     caps: [
       'Each ear hears its own tone through the MW75 Neuro: here a 1250 Hz carrier whose loudness wobbles 37 times a second on the left, and 750 Hz wobbling 43 times a second on the right. A short prime of the left tone says which ear to follow, and the listener presses space when that ear dips in volume. Dips in the other ear are distractors. I balanced dips across ears and conditions, and count hits and wrong presses.',
       'Every session produces two files. The headphones export a CSV of 12 EEG channels with a sample counter, which shows exactly where Bluetooth dropped samples. The lab GUI saves an XDF with a marker stream (101 and 102 for one-ear calibration, 201 and 202 for attend left and right) plus its own copy of the EEG. After fixing the CSV’s clock offset, the two copies correlated at r = 1.0 channel by channel, so I keep the CSV’s counter and the XDF’s markers.',
       'I place every sample into a grid by its counter and leave empty (NaN) slots where samples were lost, so time stays exact. Then I map each marker onto the grid with a timestamp search. A trial is kept only if it lost under 5% of its samples and no gap is longer than 25 samples.',
-      'For each kept trial and channel, I remove drift and compute a Lomb–Scargle spectrum, which works directly on unevenly spaced samples, so nothing is invented across the gaps. SNR is the power at 37 or 43 Hz divided by the average 1–3 Hz away. Peak-to-peak outliers flag noisy channels.',
-      'Next, CCA will weight the 12 channels into the one signal that best follows each tone’s 37 Hz or 43 Hz envelope. I used CCA in an earlier version of the pipeline to find the electrodes most correlated with the tones, and I’m rebuilding that step on the gap-aware data.',
-      'The goal is a binary classifier. If attention strengthens the response to the attended tone, comparing the 37 Hz and 43 Hz correlations should tell which ear someone is listening to. I haven’t built this part yet.'
+      'Next I look for peaks at 37 and 43 Hz. SNR is the power at each one divided by the average 1–3 Hz away. I’m testing a Lomb–Scargle spectrum because it handles unevenly spaced samples, so nothing has to be invented across the gaps, but I haven’t settled on a method yet. Peak-to-peak outliers flag noisy channels.',
+      'After that I need to combine the 12 channels. One option is CCA, which would weight them into the one signal that best follows each tone’s 37 Hz or 43 Hz envelope. I tried CCA on an earlier version of the pipeline, but I haven’t committed to it for this one.',
+      'The goal is a binary classifier. If attention strengthens the response to the attended tone, comparing the 37 Hz and 43 Hz responses should tell which ear someone is listening to. I haven’t built this part yet.'
     ]
   },
   cal: {
     S: [0, 7.5, 12.5, 17.5, 22, 27],
     groups: { g1: [1, 1], g2: [2, 2], g3: [3, 3], g4: [4, 4], g5: [5, 5], g6: null },
-    steps: ['Listen', 'Record', 'Sync', 'Spectrum', 'CCA'],
+    steps: ['Listen', 'Record', 'Sync', 'Spectrum', 'CCA?'],
     codes: ['101', '102'],
     caps: [
       'Calibration comes first: one ear at a time, no dips. In a 101 trial only the left ear plays a tone whose loudness wobbles 37 times a second; in 102 the right ear plays 43 Hz. The auditory cortex follows that wobble. This is the auditory steady-state response (ASSR) the whole project measures.',
       'Every session produces two files. The headphones export a CSV of 12 EEG channels with a sample counter, which shows exactly where Bluetooth dropped samples. The lab GUI saves an XDF with the trial markers plus its own copy of the EEG. After fixing the CSV’s clock offset, the two copies correlated at r = 1.0 channel by channel, so I keep the CSV’s counter and the XDF’s markers.',
       'I place every sample into a grid by its counter and leave empty (NaN) slots where samples were lost. Markers go onto the grid with a timestamp search. A trial is kept only if it lost under 5% of its samples and no gap is longer than 25 samples.',
-      'With only the left ear playing, the spectrum should peak at 37 Hz and not at 43 Hz, which makes calibration the check that the headphones pick up the ASSR at all. Lomb–Scargle handles the uneven sampling, and SNR is the peak over its 1–3 Hz neighbours. So far I’ve measured SNR of about 3 at the target frequencies.',
-      'In an earlier version of the pipeline, I used CCA to find the electrodes whose activity was most correlated with the tones. I’m rebuilding that step on the gap-aware data.'
+      'With only the left ear playing, the spectrum should peak at 37 Hz and not at 43 Hz, which makes calibration the check that the headphones pick up the ASSR at all. SNR is the peak over its 1–3 Hz neighbours. I’m testing Lomb–Scargle for the uneven sampling but haven’t settled on it. So far I’ve measured SNR of about 3 at the target frequencies.',
+      'CCA is one option for combining the channels. I tried it on an earlier version of the pipeline to see which electrodes were most correlated with the tones, but I haven’t committed to it for this one.'
     ]
   }
 };
@@ -378,7 +378,7 @@ function build() {
     [[f - 3, f - 1], [f + 1, f + 3]].forEach(([a, b]) => el('rect', { class: 'band', x: fx(a), y: 600, width: fx(b) - fx(a), height: 112, fill: '#d9cfbd', 'fill-opacity': .45, opacity: 0 }, bands));
   });
   [30, 37, 43, 50].forEach(f => { el('line', { x1: fx(f), y1: 712, x2: fx(f), y2: 717, stroke: C.ink }, ticks); txt(String(f), { x: fx(f), y: 730, class: 'fn', 'font-size': 11, fill: C.muted, 'text-anchor': 'middle' }, ticks); });
-  txt('Hz', { x: 955, y: 730, class: 'fn', 'font-size': 11, fill: C.muted, 'text-anchor': 'end' }, ticks);
+  txt('Hz', { x: 980, y: 730, class: 'fn', 'font-size': 11, fill: C.muted, 'text-anchor': 'end' }, ticks);
   const nz = noise(80); let d = '';
   for (let f = 30; f <= 50.001; f += .05) {
     let p = .55 + .18 * nz(f * 2.2) + .1 * Math.sin(f * 7.3) * nz(f);
