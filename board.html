@@ -10,15 +10,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* On wide screens 1rem = 1/100 of the board, so the whole board scales together. */
+/* On wide screens the board is exactly the size of the window. Things scale with 1rem, and their spots are fractions of the free space (--fx, --fy), so they spread out to fill any shape. */
 :root{
   --board:#d2aa78; --paper:#fbf7ee; --ink:#2b2a28; --muted:#6f675b; --rule:#d9cfbd; --string:#c4232f; --note:#fbe08a;
   --blue:#1d4f91; --pink:#e0457b; --teal:#2f8f8b; --orange:#e08a2c;
+  --turn:cubic-bezier(.3,1.25,.5,1);
   --sans:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
 }
 *{box-sizing:border-box}
-html{font-size:min(1vw,20px);background:#8a5a32}
-body{margin:0;color:var(--ink);font:400 1.06rem/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+html{font-size:max(11px,min(1vw,1.81vh));background:#8a5a32}
+body{position:relative;margin:0;color:var(--ink);font:400 1.06rem/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 a{color:inherit}
 h1,h2,p,ul,figure{margin:0}
@@ -26,17 +27,19 @@ ul{padding:0;list-style:none}
 a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:3px}
 
 /* the board */
-.board{position:relative;width:100rem;height:80rem;margin:0 auto;border:1.1rem solid #8a5a32;overflow:hidden;
+.board{position:relative;width:100%;height:max(100vh,55rem);height:max(100dvh,55rem);margin:0 auto;border:.8rem solid #8a5a32;border-bottom-width:2.5rem;overflow:hidden;
   background-color:var(--board);
-  background-image:radial-gradient(circle at 50% 50%,#7d542c 0 .2rem,rgba(255,236,205,.55) .22rem .27rem,transparent .3rem);
-  background-size:2.5rem 2.5rem;
+  background-image:radial-gradient(circle at 50% 50%,rgba(125,84,44,.5) 0 .17rem,transparent .22rem);
+  background-size:3rem 3rem;
   box-shadow:inset 0 0 0 2px rgba(60,32,10,.35),inset 0 .5rem 1.4rem rgba(60,32,10,.4)}
 .strings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
 .strings path{fill:none;stroke-linecap:round}
 .strings .sh{stroke:rgba(60,30,5,.28);stroke-width:.26rem}
 .strings .st{stroke:var(--string);stroke-width:.2rem}
-.item{position:absolute;left:var(--x);top:var(--y);width:var(--w);transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--r,0deg));z-index:1}
-.item.top{z-index:6}
+.item{position:absolute;--m:2.4rem;left:calc(var(--m) + (100% - var(--w) - 2*var(--m))*var(--fx));top:calc(var(--m) + (100% - var(--h) - 2*var(--m))*var(--fy));width:var(--w);transform:translate(var(--dx,0px),var(--dy,0px)) rotate(calc(var(--r,0deg) + var(--a,0deg)));z-index:1}
+.scrim{position:absolute;inset:0;z-index:11;background:rgba(60,34,12,.34);opacity:0;pointer-events:none;transition:opacity .35s}
+.board.focus .scrim{opacity:1;pointer-events:auto}
+[data-drag]{cursor:grab}
 .sheet{background:var(--paper);border-radius:.25rem;box-shadow:0 .1rem 0 rgba(80,50,15,.12),0 1.1rem 1.8rem -.7rem rgba(70,38,8,.6)}
 .eyebrow{font:600 .8rem/1.35 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .pin{position:absolute;width:1.3rem;height:1.3rem;border-radius:50%;z-index:4;pointer-events:none;
@@ -46,7 +49,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .btn{display:inline-block;padding:.5rem 1rem;border:1.5px solid var(--ink);border-radius:99px;font:600 .92rem/1.2 var(--sans);text-decoration:none}
 .btn.solid,.btn:hover{background:var(--ink);color:var(--paper)}
 
-.bio{padding:1.9rem 1.9rem 1.6rem}
+.bio{padding:1.7rem 1.8rem 1.5rem}
 .bio h1{font:600 2.7rem/1.1 var(--sans);letter-spacing:-.02em}
 .bio .sub{margin:.3rem 0 .9rem;font-weight:500;color:var(--muted)}
 .bio .links{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.1rem}
@@ -55,12 +58,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .polaroid figcaption{padding:.5rem 0 .65rem;text-align:center;font:500 .92rem var(--mono);color:var(--muted)}
 .polaroid .horns{position:absolute;right:-1.3rem;bottom:1.3rem;width:4.4rem;transform:rotate(12deg);filter:drop-shadow(0 .2rem .2rem rgba(50,25,5,.4))}
 
-.thesis{z-index:3;padding:1.9rem 1.8rem 1.7rem;background:var(--note);box-shadow:0 1.3rem 2rem -.8rem rgba(70,38,8,.7)}
-.thesis .big{font:600 2.35rem/1.1 var(--sans);letter-spacing:-.02em;margin-bottom:.8rem}
+.thesis{z-index:3;padding:1.6rem 1.6rem 1.3rem;font-size:1rem;background:var(--note);box-shadow:0 1.3rem 2rem -.8rem rgba(70,38,8,.7)}
+.thesis .big{font:600 2.25rem/1.1 var(--sans);letter-spacing:-.02em;margin-bottom:.6rem}
 
 /* flip cards */
-.card{cursor:pointer;perspective:90rem}
-.inner{position:relative;height:var(--h);transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.8,.3,1)}
+.card{cursor:pointer;perspective:110rem}
+.inner{position:relative;height:var(--h);transform-style:preserve-3d;transition:transform .6s var(--turn)}
 .card.flipped .inner{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;padding:1.6rem 1.6rem 1.2rem;display:flex;flex-direction:column;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .back{transform:rotateY(180deg);background-color:#fffdf6}
@@ -82,10 +85,34 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .curious .front li{font:600 1.36rem/1.3 var(--sans);padding:1.02rem 0}
 .curious .back li{font-size:.98rem;line-height:1.42;padding:.5rem 0}
 
+/* wide screens: the front is a small card; its back opens bigger, on top of the board */
+@media (min-width:1100px){
+  [data-drag]{touch-action:none}
+  .card .face{transition:transform .6s var(--turn)}
+  .card .front{padding:1.05rem 1.15rem .8rem}
+  .card .front h2{font-size:1.24rem;line-height:1.22;margin-top:.25rem}
+  .card .front .eyebrow{padding-right:1.8rem;font-size:.76rem}
+  .card .front .vis{margin-top:.5rem}
+  .card .front .row .btn{display:none}
+  .card .front .row{position:absolute;top:.75rem;right:.9rem;margin:0}
+  .card .front .flip{padding:0;font-size:0}
+  .card .front .flip::after{content:"↻";font-size:1.2rem;line-height:1}
+  .card:hover .front .flip{text-decoration:none}
+  .card:not(.flipped):not(.dragging):hover .inner{transform:translateY(-.35rem)}
+  .card .back{inset:auto;left:50%;top:50%;width:var(--bw);font-size:1.14rem;padding:1.8rem 1.9rem 1.2rem;transform:translate(-50%,-50%) rotateY(180deg) scale(var(--sx,.6),var(--sy,.6))}
+  .card.flipped .back{transform:translate(-50%,-50%) rotateY(180deg);box-shadow:0 2.4rem 4rem -1rem rgba(50,25,5,.7)}
+  .card.flipped .front{transform:scale(var(--gx,1.6),var(--gy,1.6))}
+  .card .back h2{font-size:1.36rem;margin-top:.5rem}
+  .card .pin{transition:opacity .2s}
+  .card.flipped .pin{opacity:0}
+  .curious .front li{font-size:1.16rem;padding:.5rem 0}
+  .board.busy .strings{z-index:8}.board.busy .thesis{z-index:9}.board.busy .tag{z-index:10}
+}
+
 /* tags hanging on the strings */
 .tag{position:absolute;left:0;top:0;z-index:5}
 .tag.open{z-index:20}
-.tag button{display:block;white-space:nowrap;padding:.38rem .8rem .42rem 1.7rem;background:#f3e3c0;border-radius:1rem .2rem .2rem 1rem;font:600 1rem/1.3 var(--sans);
+.tag button{display:block;white-space:nowrap;padding:.3rem .75rem .34rem 1.55rem;background:#f3e3c0;border-radius:1rem .2rem .2rem 1rem;font:600 .94rem/1.3 var(--sans);
   box-shadow:0 .35rem .6rem -.15rem rgba(60,30,5,.5);position:relative;transition:transform .2s}
 .tag button::before{content:"";position:absolute;left:.65rem;top:50%;width:.55rem;height:.55rem;margin-top:-.28rem;border-radius:50%;background:var(--string);box-shadow:0 0 0 .16rem #fff9ea}
 .tag button:hover,.tag.open button{transform:translateY(-.15rem);background:#fff0cd}
@@ -93,16 +120,16 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .tag.open .why{display:block}
 
 /* shelf */
-.shelf{display:flex;align-items:flex-end;justify-content:space-around;padding:0 1rem 2.6rem}
+.shelf{display:flex;align-items:flex-end;justify-content:space-around;padding:0 .9rem 2.6rem .5rem}
 .shelf::after{content:"";position:absolute;left:0;right:0;bottom:1.1rem;height:1.5rem;background:linear-gradient(#b57a45,#8f5a2d);border-radius:.2rem;box-shadow:0 1.2rem 1.4rem -.4rem rgba(60,30,5,.55),inset 0 1px 0 rgba(255,225,180,.5)}
-.sticker{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;transition:transform .2s;
+.sticker{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--a,0deg));
   filter:drop-shadow(0 .28rem .25rem rgba(50,25,5,.35))}
-.sticker svg{display:block;height:7.2rem;width:auto;overflow:visible}
-.sticker:hover{transform:translateY(-.4rem) rotate(-2deg)}
-.sticker span{position:absolute;top:calc(100% + .28rem);white-space:nowrap;font:600 .86rem var(--sans);color:#fff3dd}
+.sticker svg{display:block;height:5.7rem;width:auto;overflow:visible;transition:transform .2s}
+.sticker:hover svg{transform:translateY(-.4rem) rotate(-3deg)}
+.sticker span{position:absolute;top:calc(100% + .28rem);white-space:nowrap;font:600 .82rem var(--sans);color:#fff3dd}
 .mnote{position:absolute;font-size:1.8rem;color:var(--ink);animation:floatup 1.6s ease-out forwards;pointer-events:none}
 @keyframes floatup{from{opacity:0;transform:translate(0,0)}20%{opacity:1}to{opacity:0;transform:translate(var(--mx),-7rem) rotate(18deg)}}
-.foot{position:absolute;left:3rem;bottom:1.8rem;z-index:1;display:flex;gap:1.4rem;align-items:center;font-size:.98rem;background:var(--paper);padding:.45rem 1rem;border-radius:.2rem}
+.foot{position:absolute;left:0;right:0;bottom:0;height:2.5rem;padding:0 3.2rem;display:flex;justify-content:space-between;align-items:center;font-size:.95rem;color:#fff0d8}
 
 .dragging{cursor:grabbing!important}
 .dragging .sheet{box-shadow:0 2.2rem 2.8rem -1rem rgba(70,38,8,.65)}
@@ -145,8 +172,9 @@ dialog::backdrop{background:rgba(60,34,12,.6)}
   .strings{max-width:none}
   .shelf{margin-top:10px;padding:0 0 2.6rem}
   .sticker svg{height:5.6rem}
-  .foot{position:static;flex-wrap:wrap;gap:.4rem 1.2rem;align-self:center;margin-top:6px;justify-content:center}
-  .drag-hint{display:none}
+  .scrim{display:none}
+  .foot{position:static;height:auto;padding:10px 16px 18px;flex-wrap:wrap;gap:.4rem 1.2rem;justify-content:center}
+  .drag-hint{display:none}.how{order:-1;width:100%;text-align:center}
 }
 @media (min-width:600px) and (max-width:1099px){.board>.item,.board>.tag{margin-left:auto;margin-right:auto}.board>.tag{width:34rem;max-width:34rem;align-self:center}.strung{width:34rem}.bio,.thesis{width:34rem}.me{width:13rem!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -155,13 +183,13 @@ dialog::backdrop{background:rgba(60,34,12,.6)}
 <body>
 <main class="board" id="board">
   <svg class="strings" id="strings" aria-hidden="true"></svg>
+  <div class="scrim" id="scrim"></div>
 
-  <section class="item sheet bio" style="--x:3rem;--y:3.4rem;--w:28.5rem;--r:-.6deg" data-drag>
+  <section class="item sheet bio" style="--fx:0;--fy:0;--w:27rem;--h:18rem;--r:-.6deg" data-drag>
     <span class="tape"></span>
     <h1>Hi, I’m Tarun.</h1>
     <p class="sub">Neuroscience + Computer Science · UT Austin</p>
     <p>I like building systems that read signals from the body, like the way someone walks, what their brain is doing, or how their voice sounds, and use them to understand the person.</p>
-    <p style="margin-top:.7rem"><b>Tap a card to flip it</b><span class="drag-hint">, or drag things around</span>.</p>
     <div class="links">
       <a class="btn solid" href="assets/tarun-ramakrishnan-resume.pdf" target="_blank" rel="noopener">Resume</a>
       <a class="btn" href="https://www.linkedin.com/in/tarun-ramakrishnan/" target="_blank" rel="noopener">LinkedIn</a>
@@ -169,14 +197,14 @@ dialog::backdrop{background:rgba(60,34,12,.6)}
     </div>
   </section>
 
-  <figure class="item polaroid me" style="--x:33.6rem;--y:3rem;--w:13rem;--r:2.4deg" data-drag>
+  <figure class="item polaroid me" style="--fx:.335;--fy:.01;--w:9.6rem;--h:14rem;--r:2.4deg" data-drag>
     <span class="tape"></span>
     <img src="assets/tarun.webp" alt="Tarun in a Texas Longhorns shirt giving a thumbs up at night" width="1050" height="1320" draggable="false">
     <figcaption>Hook ’em</figcaption>
     <img class="horns" src="assets/favicon.png" alt="" draggable="false">
   </figure>
 
-  <section class="item thesis" id="thesis" style="--x:38rem;--y:30rem;--w:24.6rem;--r:-1.2deg" data-drag aria-label="What ties it together">
+  <section class="item thesis" id="thesis" style="--fx:.5;--fy:.455;--w:23rem;--h:12.6rem;--r:-1.2deg" data-drag aria-label="What ties it together">
     <span class="pin" style="top:-.5rem;left:50%;margin-left:-.65rem"></span>
     <p class="big">Technology that understands us.</p>
     <p>Movement, brain state and voice, measured with tools anyone could wear, so technology can adapt to the person using it.</p>
@@ -185,65 +213,65 @@ dialog::backdrop{background:rgba(60,34,12,.6)}
   <!-- cards and their string tags are added below from CARDS -->
   <div id="slot" hidden></div>
 
-  <figure class="item polaroid" style="--x:78.4rem;--y:60.6rem;--w:16rem;--r:-2deg" data-drag>
+  <figure class="item polaroid" style="--fx:.985;--fy:.985;--w:12.6rem;--h:11.6rem;--r:-2deg" data-drag>
     <span class="tape"></span>
     <img src="assets/chicago-sunset.jpg" alt="Sun setting behind the Chicago skyline, seen across Lake Michigan" width="1000" height="750" draggable="false">
     <figcaption>Sunset in Chicago</figcaption>
   </figure>
 
-  <section class="item shelf" style="--x:3rem;--y:60.5rem;--w:27rem" aria-label="Outside the lab">
-    <button class="sticker" data-photos="running" aria-label="Running: open photos">
+  <section class="item shelf" style="--fx:0;--fy:1;--w:20.5rem;--h:8.3rem" aria-label="Outside the lab">
+    <button class="sticker" data-drag data-photos="running" aria-label="Running: open photos">
       <svg viewBox="0 0 150 100"><g stroke="#fff" stroke-width="10" stroke-linejoin="round" fill="#fff"><path d="M12 78 L10 40 Q22 48 38 30 L56 22 Q70 46 104 54 Q140 60 142 80 Q142 92 130 92 L20 92 Q12 92 12 78Z"/></g>
       <path d="M12 74 L10 40 Q22 48 38 30 L56 22 Q70 46 104 54 Q138 60 141 76Z" fill="#e8663d"/><path d="M10 40 Q22 48 38 30 L44 27 Q44 58 16 62 L12 62Z" fill="#2b2a28"/><path d="M104 54 Q138 60 141 76 L112 76 Q112 62 98 53Z" fill="#f6c453"/><path d="M46 74 Q66 70 84 50" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
       <path d="M12 74 H141 Q143 91 130 91 H22 Q12 91 12 74Z" fill="#fff7e6" stroke="#2b2a28" stroke-width="2"/><path d="M58 34 l10 -7 M65 41 l10 -7 M74 47 l9 -7" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Running</span></button>
-    <button class="sticker" data-sing aria-label="Singing">
+    <button class="sticker" data-drag data-sing aria-label="Singing">
       <svg viewBox="0 0 84 110"><g stroke="#fff" stroke-width="10" stroke-linejoin="round" fill="#fff"><circle cx="56" cy="28" r="22"/><path d="M36 38 L50 52 L20 104 L10 98Z"/></g>
       <path d="M36 40 L50 52 L21 104 Q12 106 10 97Z" fill="#2b2a28"/><circle cx="56" cy="28" r="22" fill="#b9bec4"/><path d="M38 16 L68 46 M46 9 L75 38 M58 6 L78 26 M35 27 L58 50 M74 16 L44 46 M66 9 L37 38 M54 6 L35 25 M78 28 L56 50" stroke="#868d95" stroke-width="2"/><path d="M34 33 L54 53" stroke="#e0457b" stroke-width="7" stroke-linecap="round"/></svg><span>Singing</span></button>
-    <button class="sticker" data-photos="birds" aria-label="Birds and animals: open photos">
+    <button class="sticker" data-drag data-photos="birds" aria-label="Birds and animals: open photos">
       <svg viewBox="0 0 100 120"><g stroke="#fff" stroke-width="10" stroke-linejoin="round" fill="#fff"><path d="M34 22 Q38 6 56 8 Q72 10 76 24 L88 32 L78 38 Q84 62 70 88 L52 118 L38 116 L44 92 Q20 70 34 22Z"/></g>
       <path d="M44 88 L36 116 L50 119 L62 92Z" fill="#5b4230"/><path d="M34 26 Q26 72 52 96 Q84 84 78 38 Q60 20 34 26Z" fill="#fffaf0"/><path d="M34 24 Q20 66 42 98 Q58 92 58 66 Q56 40 40 26Z" fill="#6b4c36"/><path d="M30 60 Q40 70 56 66 M33 74 Q44 82 55 78" stroke="#8d6a4e" stroke-width="3" fill="none"/>
       <path d="M33 28 Q36 6 56 8 Q74 10 76 26 Q70 42 54 40 Q42 40 33 28Z" fill="#fffaf0"/><path d="M32 30 Q44 18 64 21 L76 25 L74 30 Q52 28 36 40Z" fill="#4a3424"/><circle cx="65" cy="22" r="4.6" fill="#f3b62b"/><circle cx="66" cy="22" r="2.2" fill="#1c1a18"/><path d="M75 22 Q90 24 87 38 Q82 33 74 33Z" fill="#2b2a28"/><path d="M52 95 v9 M62 91 v11" stroke="#8fa3ad" stroke-width="5" stroke-linecap="round"/></svg><span>Birds &amp; animals</span></button>
   </section>
-
-  <footer class="foot"><span>Austin, TX · Saratoga, CA</span><a href="index.html">Simple version</a></footer>
 </main>
+<footer class="foot"><span>Austin, TX · Saratoga, CA</span><span class="how">Tap a card to open it<span class="drag-hint">, or drag anything around</span></span><a href="index.html">Simple version</a></footer>
+
 
 <dialog id="player" aria-labelledby="ptitle"><div class="dhead"><span><span id="ptitle"></span> <span class="hint">Scroll to follow along ↓</span></span><form method="dialog"><button class="btn">Close</button></form></div><div class="dbody"></div></dialog>
 <dialog id="photos" aria-label="Photos"><div class="set"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
 
 <script>
 const CARDS = [
-  { id: 'shirley-ryan', x: 72.6, y: 3.6, w: 23.4, h: 26, mh: 23.5, r: .8, knot: [.35, 21.2], tag: 'how you walk',
+  { id: 'shirley-ryan', at: [1, 0], w: 18.6, h: 15.4, bw: 33, mh: 23.5, r: .8, knot: [.02, .82], org: 'Shirley Ryan AbilityLab', tag: 'how you walk',
     why: 'After a stroke, the way someone walks changes. Motion sensors pick that up, and it helps predict how far they can go.',
     eyebrow: 'Shirley Ryan AbilityLab · Research intern, summer 2026', title: 'Stroke changes the shape of a walk.', play: 'shirley-ryan-animation.html', vis: 'walk',
     back: `<h2>I measured that shape to help predict how far patients can walk.</h2>
       <p>I split motion-sensor recordings of a 10-meter walk into sliding windows, turned each one into a cloud of points, and measured the loops in it with topology.</p>
       <div class="acts"><button class="btn solid" data-play="shirley-ryan-animation.html" data-title="Stroke changes the shape of a walk.">Watch it work</button></div>
       <p class="fine">Mentored by Sajjad Daneshgar, PhD, Francesco Lanotte, PhD, and Arun Jayaraman, PT, PhD. All signals and values drawn in the animation are simulated.</p>` },
-  { id: 'neurable', x: 3, y: 29.6, w: 23.4, h: 26, mh: 23.5, r: -.7, knot: [23, 5], tag: 'what you tune into',
+  { id: 'neurable', at: [0, .62], w: 18.6, h: 14.6, bw: 33, mh: 23.5, r: -.7, knot: [.98, .35], org: 'Longhorn Neurotech', tag: 'what you tune into',
     why: 'If headphones can tell which sound has your attention, they could respond to you without a button.',
     eyebrow: 'Longhorn Neurotech · R&amp;D subsystem lead, 2025–present', title: 'Which ear are you paying attention to?', play: 'neurable-animation.html', vis: 'ears',
     back: `<h2>Each ear hears a tone that pulses at its own rate. I’m building a pipeline to tell, from EEG in a pair of headphones, which one you’re paying attention to.</h2>
       <div class="acts"><button class="btn solid" data-play="neurable-animation.html" data-title="Which ear are you paying attention to?">Watch it work</button></div>
       <p class="fine">Built with the Longhorn Neurotech R&amp;D team on the Neurable MW75 Neuro. Work in progress: signals in the animation are illustrative, and the analysis methods may change.</p>` },
-  { id: 'ucsf', x: 76.4, y: 34.4, w: 19.8, h: 22.6, mh: 22, r: -1, knot: [.35, 9.6], tag: 'how your hands move',
+  { id: 'ucsf', at: [1, .54], w: 17.6, h: 14.4, bw: 32, mh: 22, r: -1, knot: [.02, .42], org: 'Starr Lab, UCSF', tag: 'how your hands move',
     why: 'An ordinary video is enough to measure the finger movements neurologists score in Parkinson’s.',
     eyebrow: 'Starr Lab, UCSF · Research assistant, summer 2024', title: 'Finger taps, measured from video.', vis: 'hand',
     back: `<h2>Turning videos of a Parkinson’s finger-tapping test into the measures neurologists score.</h2>
       <p>I built a hand-tracking pipeline with MediaPipe and OpenCV that measures tap amplitude and frequency and matches them to MDS-UPDRS criteria for severity.</p><p class="tags">Python · MediaPipe · OpenCV</p>` },
-  { id: 'braintrain', x: 33, y: 52.4, w: 19.8, h: 23.2, mh: 22, r: .9, knot: [9.9, .1], tag: 'what you imagine',
+  { id: 'braintrain', at: [.3, 1], w: 17.6, h: 14.2, bw: 32, mh: 22, r: .9, knot: [.55, .01], org: 'BrainTrain', short: 'An EEG check on imagined movement.', tag: 'what you imagine',
     why: 'Just imagining a movement changes brain activity, so rehab can reward the effort itself.',
     eyebrow: 'Personal project · Dec 2025 – Jan&nbsp;2026', title: 'BrainTrain: an EEG check on imagined movement.', play: 'braintrain-animation.html', vis: 'brain',
     back: `<h2>The hand opens only if the injured side of the brain does the work.</h2>
       <p>Shadowing physical therapists, I saw stroke patients pry one hand open with the other. So I built an EEG check for a hand brace, tested on public stroke data.</p><p class="tags">Python · MNE · Streamlit</p>
-      <div class="acts"><a class="btn solid" href="https://rat626-smart-stroke-orthosis--app-lpx7i7.streamlit.app/" target="_blank" rel="noopener">Dashboard</a><a class="btn" href="https://github.com/rat626/Smart-Stroke-Orthosis-" target="_blank" rel="noopener">Code</a></div>` },
-  { id: 'circadian', x: 54.8, y: 52.8, w: 19.8, h: 23.2, mh: 22, r: -.8, knot: [9.9, .1], tag: 'your body’s clock',
+      <div class="acts"><button class="btn solid" data-play="braintrain-animation.html" data-title="BrainTrain: an EEG check on imagined movement.">Watch it work</button><a class="btn" href="https://rat626-smart-stroke-orthosis--app-lpx7i7.streamlit.app/" target="_blank" rel="noopener">Dashboard</a><a class="btn" href="https://github.com/rat626/Smart-Stroke-Orthosis-" target="_blank" rel="noopener">Code</a></div>` },
+  { id: 'circadian', at: [.71, 1], w: 17.6, h: 14.2, bw: 32, mh: 22, r: -.8, knot: [.45, .01], org: 'Circadian Fingerprint', short: '2 pm isn’t the same time for every body.', tag: 'your body’s clock',
     why: 'Your heart rate hints at what time it is for your body, which isn’t always the time on the wall.',
     eyebrow: 'SHP × Sensor Bio hackathon · Dec&nbsp;2026', title: 'Circadian Fingerprint: 2 pm isn’t the same time for every body.', vis: 'clock',
     back: `<h2>So I mapped the day by each person’s own clock.</h2>
       <p>Using wearable data from 8 people, I estimated each person’s circadian rhythm from their heart rate, then applied Mapper, a topology method, to see which body states show up when.</p><p class="tags">Python · KeplerMapper · TDA</p>
       <div class="acts"><a class="btn solid" href="https://rat626.github.io/Circadian-Fingerprint/#map" target="_blank" rel="noopener">Demo (sample data)</a><a class="btn" href="https://github.com/rat626/Circadian-Fingerprint" target="_blank" rel="noopener">Code</a></div>` },
-  { id: 'curious', cls: 'curious', x: 48.8, y: 3.2, w: 21.6, h: 20.4, mh: 17, r: -.9, knot: [9.6, 19.6], tag: 'what’s next',
+  { id: 'curious', cls: 'curious', at: [.6, .01], w: 20.6, h: 11, bw: 30, mh: 17, r: -.9, knot: [.3, .985], tag: 'what’s next',
     why: 'The questions I want my next projects to answer.',
     eyebrow: 'What I’m curious about',
     front: `<ul><li>Rehab that adapts to the patient</li><li>AI that learns how you learn</li><li>Where BCIs make sense</li></ul>`,
@@ -258,20 +286,28 @@ const board = $('#board'), calm = matchMedia('(prefers-reduced-motion: reduce)')
 
 $('#slot').outerHTML = CARDS.map(c => `
   <div class="tag" data-for="${c.id}"><button aria-expanded="false">${c.tag}</button><p class="why">${c.why}</p></div>
-  <article class="item card strung ${c.cls || ''}" id="${c.id}" data-drag style="--x:${c.x}rem;--y:${c.y}rem;--w:${c.w}rem;--h:${c.h}rem;--mh:${c.mh}rem;--r:${c.r}deg">
+  <article class="item card strung ${c.cls || ''}" id="${c.id}" data-drag style="--fx:${c.at[0]};--fy:${c.at[1]};--w:${c.w}rem;--h:${c.h}rem;--bw:${c.bw}rem;--mh:${c.mh}rem;--r:${c.r}deg">
     <span class="pin" data-kx="${c.knot[0]}" data-ky="${c.knot[1]}"></span>
     <div class="inner">
-      <div class="face front sheet"><p class="eyebrow">${c.eyebrow}</p>${c.title ? `<h2>${c.title}</h2>` : ''}${c.front || ''}${c.vis ? `<svg class="vis" data-vis="${c.vis}" viewBox="0 0 340 180" aria-hidden="true"></svg>` : ''}<div class="row">${c.play ? `<button class="btn solid" data-play="${c.play}" data-title="${c.title}">▶&ensp;Watch it work</button>` : '<span></span>'}<button class="flip" aria-label="Flip card: ${c.title || c.eyebrow}">Flip ↻</button></div></div>
-      <div class="face back sheet" inert>${c.back}<button class="flip" aria-label="Flip back">Flip back ↺</button></div>
+      <div class="face front sheet"><p class="eyebrow">${c.org || c.eyebrow}</p>${c.title ? `<h2>${c.short || c.title}</h2>` : ''}${c.front || ''}${c.vis ? `<svg class="vis" data-vis="${c.vis}" viewBox="0 0 340 180" aria-hidden="true"></svg>` : ''}<div class="row">${c.play ? `<button class="btn solid" data-play="${c.play}" data-title="${c.title}">▶&ensp;Watch it work</button>` : '<span></span>'}<button class="flip" aria-label="Flip card: ${c.title || c.eyebrow}">Flip ↻</button></div></div>
+      <div class="face back sheet" inert><p class="eyebrow">${c.eyebrow}</p>${c.back}<button class="flip" aria-label="Flip back">Flip back ↺</button></div>
     </div>
   </article>`).join('');
 
 /* ---------- flipping, tags, windows ---------- */
 let dragged = false;
 function flip(card) {
-  const on = card.classList.toggle('flipped'), f = $('.front', card), b = $('.back', card), had = card.contains(document.activeElement);
-  f.inert = on; b.inert = !on;
+  const on = !card.classList.contains('flipped'), f = $('.front', card), b = $('.back', card), had = card.contains(document.activeElement);
+  if (wide.matches) { if (on) { closeCard(card); fit(card); } board.classList.toggle('focus', on); const b = body(card); b.open = on; b.closing = !on; if (!on) setTimeout(() => { b.closing = false; lift(b); }, 600); lift(b); wake(); }
+  card.classList.toggle('flipped', on); f.inert = on; b.inert = !on;
   if (had) $('.flip', on ? b : f).focus({ preventScroll: true });
+}
+function closeCard(but) { $$('.card.flipped').forEach(c => { if (c !== but) flip(c); }); }
+// how far an opened card has to move so all of it stays on the board, and how the two sides stretch into each other
+function fit(card) {
+  const b = body(card), k = $('.back', card), W = k.offsetWidth, H = k.offsetHeight, R = rem(), m = 1.4 * R, put = (c, half, max) => Math.max(half + m, Math.min(max - half - m, c)) - c;
+  card.style.setProperty('--sx', b.w / W); card.style.setProperty('--sy', b.h / H); card.style.setProperty('--gx', W / b.w); card.style.setProperty('--gy', H / b.h);
+  b.ox = put(b.hx, W / 2, board.clientWidth); b.oy = put(b.hy, H / 2, board.clientHeight);
 }
 function closeTags(but) { $$('.tag.open').forEach(t => { if (t !== but) { t.classList.remove('open'); $('button', t).setAttribute('aria-expanded', 'false'); } }); }
 board.addEventListener('click', e => {
@@ -279,13 +315,14 @@ board.addEventListener('click', e => {
   const tag = e.target.closest('.tag');
   if (tag) { closeTags(tag); const b = e.target.closest('button'); if (b) { const on = tag.classList.toggle('open'); b.setAttribute('aria-expanded', on); layout(); } return; }
   closeTags();
+  if (wide.matches && !e.target.closest('.card.flipped')) { if ($('.card.flipped')) return closeCard(); }
   const play = e.target.closest('[data-play]'); if (play) return openPlayer(play.dataset.play, play.dataset.title);
   const ph = e.target.closest('[data-photos]'); if (ph) return openPhotos(ph.dataset.photos);
   const s = e.target.closest('[data-sing]'); if (s) return sing(s);
   if (e.target.closest('a')) return;
   const card = e.target.closest('.card'); if (card) flip(card);
 }, true);
-addEventListener('keydown', e => { if (e.key === 'Escape') { closeTags(); layout(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dialog[open]')) { closeTags(); if (wide.matches) closeCard(); layout(); } });
 
 const player = $('#player'), photos = $('#photos');
 function openPlayer(src, title) {
@@ -315,7 +352,7 @@ const S = CARDS.map(c => {
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 function placePins() {
   for (const s of S) {
-    if (wide.matches) { s.pin.style.left = `calc(${s.pin.dataset.kx}rem - .65rem)`; s.pin.style.top = `calc(${s.pin.dataset.ky}rem - .3rem)`; }
+    if (wide.matches) { s.pin.style.left = `calc(${s.pin.dataset.kx * 100}% - .65rem)`; s.pin.style.top = `calc(${s.pin.dataset.ky * 100}% - .65rem)`; }
     else { s.pin.style.left = '-.45rem'; s.pin.style.top = '1.1rem'; }
   }
 }
@@ -337,8 +374,8 @@ function layout(step) {
   for (const s of S) {
     const [bx, by] = center(s.pin, o), L = Math.hypot(bx - ax, by - ay);
     const tx = (ax + bx) / 2, ty = (ay + by) / 2 + Math.max(1.2 * R, 2.6 * R - L * .02);
-    if (s.mx === null || !step || calm) { s.mx = tx; s.my = ty; s.vx = s.vy = 0; }
-    else { s.vx = (s.vx + (tx - s.mx) * .09) * .86; s.vy = (s.vy + (ty - s.my) * .09) * .86; s.mx += s.vx; s.my += s.vy; if (Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(tx - s.mx) + Math.abs(ty - s.my) > .4) rest = false; }
+    if (s.mx === null || step === undefined || calm) { s.mx = tx; s.my = ty; s.vx = s.vy = 0; }
+    else { for (let i = 0; i < step; i++) { s.vx = (s.vx + (tx - s.mx) * .09) * .86; s.vy = (s.vy + (ty - s.my) * .09) * .86; s.mx += s.vx; s.my += s.vy; } if (Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(tx - s.mx) + Math.abs(ty - s.my) > .4) rest = false; }
     const cx = 2 * s.mx - (ax + bx) / 2, cy = 2 * s.my - (ay + by) / 2, d = `M${ax} ${ay} Q${cx} ${cy} ${bx} ${by}`;
     s.sh.setAttribute('d', d); s.sh.setAttribute('transform', `translate(${.15 * R} ${.45 * R})`); s.st.setAttribute('d', d);
     // hang the tag halfway along the part of the string you can see
@@ -350,30 +387,97 @@ function layout(step) {
   }
   return rest;
 }
-function loop() { if (layout(true) && !drag) { moving = false; return; } requestAnimationFrame(loop); }
-function wake() { if (!moving) { moving = true; requestAnimationFrame(loop); } }
 
-/* ---------- dragging (mouse, wide screens only) ---------- */
-let drag = null, z = 6;
+/* ---------- dragging: everything is on a spring and goes back where it belongs ---------- */
+// x, y = how far it is from its spot (px), a = extra tilt (deg), ox, oy = where it rests while open
+const bodies = $$('[data-drag]').map((el, i) => ({ el, i, host: el.closest('.item'), x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, ox: 0, oy: 0, wait: 0, hits: [] }));
+const body = el => bodies.find(b => b.el === el), hub = body(thesis), strung = new Set(S.map(s => s.card));
+const STEP = 1 / 120;
+let drag = null, clock = 0, left = 0;
+function measure() {
+  for (const b of bodies) {
+    b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; b.hx = b.w / 2; b.hy = b.h / 2;
+    for (let e = b.el; e && e !== board; e = e.offsetParent) { b.hx += e.offsetLeft; b.hy += e.offsetTop; }
+  }
+}
+function show(b) { const s = b.el.style; s.setProperty('--dx', b.x.toFixed(2) + 'px'); s.setProperty('--dy', b.y.toFixed(2) + 'px'); s.setProperty('--a', b.a.toFixed(2) + 'deg'); }
+function lift(b) { b.host.style.zIndex = b.open ? 12 : b.fly || (drag && drag.b === b && drag.on) ? 7 : b.closing ? 12 : ''; }
+function tick(dt) {
+  const held = drag && drag.on ? drag.b : null;
+  for (const b of bodies) {
+    if (b.hits.length) b.hits = b.hits.filter(h => { if ((h.t -= dt) > 0) return true; b.vx += h.x; b.vy += h.y; b.va += h.a; return false; });
+    if (b === held) {
+      const gx = drag.tx - b.x, gy = drag.ty - b.y, f = 1 - Math.exp(-dt * 38);
+      b.vx = gx * f / dt; b.vy = gy * f / dt; b.x += gx * f; b.y += gy * f;
+      b.va += ((Math.max(-16, Math.min(16, b.vx * .012)) - b.a) * 160 - b.va * 12) * dt; b.a += b.va * dt;
+      continue;
+    }
+    if ((b.wait -= dt) > 0) continue;
+    // where it wants to be: its own spot, tugged a little by whatever is pulling on its string
+    let gx = b.open ? b.ox : 0, gy = b.open ? b.oy : 0;
+    if (held && !b.open) { if (held === hub && strung.has(b.el)) { gx += hub.x * .16; gy += hub.y * .16; } else if (b === hub && strung.has(held.el)) { gx += held.x * .12; gy += held.y * .12; } }
+    const k = b.open ? 130 : 78, c = b.open ? 19 : 6.4;
+    let fx = (gx - b.x) * k - b.vx * c, fy = (gy - b.y) * k - b.vy * c;
+    // get shoved by anything moving past
+    for (const m of bodies) if (m !== b && (m === held || m.fly) && !b.fly && !b.open) {
+      const dx = b.hx + b.x - m.hx - m.x, dy = b.hy + b.y - m.hy - m.y, px = (b.w + m.w) / 2 - Math.abs(dx), py = (b.h + m.h) / 2 - Math.abs(dy);
+      if (px > 0 && py > 0) { const d = Math.hypot(dx, dy) || 1, p = Math.min(px, py, 90) * 95; fx += dx / d * p; fy += dy / d * p; b.va += (dx * m.vy - dy * m.vx) / d * .00035 * p * dt; }
+    }
+    b.vx += fx * dt; b.vy += fy * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    b.va += (-b.a * 62 - b.va * 5.2) * dt; b.a += b.va * dt;
+    if (b.fly && Math.hypot(b.x, b.y) < 26) { b.fly = false; lift(b); if (b.thump) thump(b); }
+  }
+}
+// when something lands back home, a ripple runs out through everything else
+function thump(m) {
+  const R = rem(); m.thump = false;
+  for (const b of bodies) if (b !== m && !b.open) {
+    const dx = b.hx - m.hx, dy = b.hy - m.hy, d = Math.hypot(dx, dy) || 1, p = 26 * R * Math.exp(-d / (42 * R));
+    b.hits.push({ t: d / (110 * R), x: dx / d * p, y: dy / d * p, a: (b.i % 2 ? 1 : -1) * 95 * Math.exp(-d / (42 * R)) });
+  }
+}
+function loop(now) {
+  if (!wide.matches) { moving = false; return; }
+  left = Math.min(.05, left + (now - clock) / 1000); clock = now;
+  let n = 0; while (left >= STEP) { tick(STEP); left -= STEP; n++; }
+  const live = drag && drag.on || bodies.some(b => b.wait > 0 || b.hits.length || Math.abs(b.x - (b.open ? b.ox : 0)) + Math.abs(b.y - (b.open ? b.oy : 0)) > .15 || Math.abs(b.vx) + Math.abs(b.vy) > 2 || Math.abs(b.a) > .03 || Math.abs(b.va) > .5);
+  if (!live) bodies.forEach(b => { b.x = b.open ? b.ox : 0; b.y = b.open ? b.oy : 0; b.a = b.vx = b.vy = b.va = 0; });
+  bodies.forEach(show);
+  board.classList.toggle('busy', !!(drag && drag.on) || bodies.some(b => b.fly));
+  const calmStrings = layout(Math.round(n / 2));
+  if (!live && calmStrings) { moving = false; return; }
+  requestAnimationFrame(loop);
+}
+function wake() {
+  if (calm) { bodies.forEach(b => { if (!(drag && drag.b === b)) { b.x = b.open ? b.ox : 0; b.y = b.open ? b.oy : 0; b.a = 0; } else { b.x = drag.tx; b.y = drag.ty; } show(b); }); layout(); return; }
+  if (!moving) { moving = true; clock = performance.now(); left = 0; requestAnimationFrame(loop); }
+}
 board.addEventListener('pointerdown', e => {
   dragged = false;
   const el = e.target.closest('[data-drag]');
-  if (!el || !wide.matches || e.button || e.pointerType === 'touch' || e.target.closest('a,.btn')) return;
-  drag = { el, x: e.clientX, y: e.clientY, dx: el._dx || 0, dy: el._dy || 0, on: false };
+  if (!el || !wide.matches || e.button || drag || e.target.closest('a,.btn')) return;
+  const b = body(el); drag = { b, id: e.pointerId, x: e.clientX, y: e.clientY, x0: b.x, y0: b.y, tx: b.x, ty: b.y, on: false };
 });
 addEventListener('pointermove', e => {
-  if (!drag) return;
-  const R = rem(), mx = e.clientX - drag.x, my = e.clientY - drag.y;
-  if (!drag.on) { if (Math.hypot(mx, my) < 6) return; drag.on = true; drag.el.classList.add('dragging'); document.body.classList.add('drag'); closeTags(); if (drag.el !== thesis) drag.el.style.zIndex = 1; wake(); }
-  const el = drag.el, b = strings.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, x0 = el.offsetLeft, y0 = el.offsetTop;
-  el._dx = Math.min(b.width - w * .6 - x0, Math.max(-x0 - w * .4, drag.dx * R + mx)) / R;
-  el._dy = Math.min(b.height - h * .5 - y0, Math.max(-y0, drag.dy * R + my)) / R;
-  el.style.setProperty('--dx', el._dx + 'rem'); el.style.setProperty('--dy', el._dy + 'rem');
+  if (!drag || e.pointerId !== drag.id) return;
+  const mx = e.clientX - drag.x, my = e.clientY - drag.y, b = drag.b;
+  if (!drag.on) { if (Math.hypot(mx, my) < 6) return; drag.on = true; b.fly = false; b.wait = 0; b.el.classList.add('dragging'); document.body.classList.add('drag'); closeTags(); lift(b); wake(); }
+  drag.tx = Math.max(-b.hx, Math.min(board.clientWidth - b.hx, drag.x0 + mx)); drag.ty = Math.max(-b.hy, Math.min(board.clientHeight - b.hy, drag.y0 + my));
+  if (calm) wake();
 });
-function drop() {
-  if (!drag) return;
-  if (drag.on) { dragged = true; setTimeout(() => dragged = false, 60); drag.el.classList.remove('dragging'); document.body.classList.remove('drag'); }
-  drag = null;
+function drop(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { b, on } = drag; drag = null;
+  if (!on) return;
+  dragged = true; setTimeout(() => dragged = false, 60); b.el.classList.remove('dragging'); document.body.classList.remove('drag');
+  if (!b.open) {
+    // swing home on a curve, with one full spin if it was pulled a long way
+    const d = Math.hypot(b.x, b.y), R = rem(), way = b.x * (b.hy - board.clientHeight / 2) - b.y * (b.hx - board.clientWidth / 2) > 0 ? 1 : -1, cap = 120 * R, v = Math.hypot(b.vx, b.vy) || 1, q = Math.min(1, cap / v);
+    b.vx = b.vx * q * .6 - b.y * 5.5 * way; b.vy = b.vy * q * .6 + b.x * 5.5 * way;
+    if (d > 16 * R) b.a += 360 * way; else b.va += way * d * 1.1;
+    b.fly = true; b.thump = d > 5 * R;
+  }
+  lift(b); wake();
 }
 addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
@@ -475,10 +579,18 @@ vis.forEach(v => { v.el.innerHTML = v.f(3.2); io.observe(v.el); });
 if (!calm) { let last = 0; const t0 = performance.now(); requestAnimationFrame(function f(n) { if (n - last > 32 && !player.open) { last = n; for (const v of vis) if (v.on && !v.card.classList.contains('flipped')) v.el.innerHTML = v.f((n - t0) / 1000 + 3.2); } requestAnimationFrame(f); }); }
 
 /* ---------- start ---------- */
-function relayout() { placePins(); S.forEach(s => s.mx = null); layout(); }
+function relayout() {
+  placePins(); measure();
+  if (wide.matches) $$('.card').forEach(fit);
+  else { drag = null; bodies.forEach(b => { b.x = b.y = b.a = b.vx = b.vy = b.va = b.wait = 0; b.fly = b.open = false; b.hits = []; lift(b); }); board.classList.remove('busy', 'focus'); }
+  bodies.forEach(b => { if (b.open && !moving) { b.x = b.ox; b.y = b.oy; } show(b); });
+  S.forEach(s => s.mx = null); layout(); if (moving === false && wide.matches) wake();
+}
+// opening: everything bursts out of the middle and bounces into place
+measure();
+if (!calm && wide.matches) bodies.forEach((b, i) => { if (b === hub) return; b.x = (hub.hx - b.hx) * .86; b.y = (hub.hy - b.hy) * .86; b.a = (i % 2 ? 1 : -1) * (12 + i * 3); b.wait = .12 + i * .035; });
 relayout(); addEventListener('resize', relayout); addEventListener('load', relayout);
 document.fonts && document.fonts.ready.then(relayout); new ResizeObserver(relayout).observe(board);
-if (!calm) S.forEach((s, i) => { for (const p of [s.sh, s.st]) { p.style.strokeDasharray = 1; p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, delay: 150 + i * 110, fill: 'backwards', easing: 'ease-out' }).onfinish = () => p.style.strokeDasharray = ''; } });
 </script>
 </body>
 </html>
