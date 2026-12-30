@@ -561,7 +561,7 @@ const VIS = {
     const f = [0, 1, 2, 3].map(i => [[17 + i * 7, 104], [17 + i * 7 + (i - 1.5) * 3 * open, 93 - [15, 21, 20, 13][i] * open]]).concat([[[36, 112], [40 + 8 * open, 106 - 8 * open]]]);
     f.forEach(([p, q]) => h += ln(p, q, INK, 9.5)); h += `<rect x="12" y="98" width="30" height="27" rx="9" fill="#f0c9a4" stroke="${INK}" stroke-width="2"/>`; f.forEach(([p, q]) => h += ln(p, q, '#f0c9a4', 6));
     const gate = (y, name, k, ok) => { const c = ok ? TEAL : RED; return `<circle cx="228" cy="${y}" r="9" fill="#ece3d0"/><g opacity="${k.toFixed(2)}">${dot([228, y], 9, c)}<path d="${ok ? `M224 ${y} l3 3.5 l5.5 -7` : `M224.5 ${y - 3.5} l7 7 m0 -7 l-7 7`}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>` + txt(243, y + 4.5, name, { a: 'start', c: INK, z: 12.5 }); };
-    h += gate(50, 'response', g1, true) + gate(78, 'injured side', g2, pass);
+    h += gate(50, 'power drop', g1, true) + gate(78, 'injured side', g2, pass);
     h += `<rect x="219" y="102" width="112" height="27" rx="13.5" fill="#ece3d0"/><g opacity="${end.toFixed(2)}"><rect x="219" y="102" width="112" height="27" rx="13.5" fill="${pass ? TEAL : RED}"/>${txt(275, 120, pass ? 'OPEN' : 'LOCKED', { c: '#fff', z: 14, w: 600 })}</g>`;
     return h + txt(142, 170, 'imagine moving left hand', { c: INK });
   },

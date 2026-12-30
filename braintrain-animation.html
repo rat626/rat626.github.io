@@ -64,7 +64,7 @@ body.embed .caption{min-height:6.4em}
 
   <svg id="scene" viewBox="0 24 1000 812" role="img" aria-labelledby="svgTitle svgDesc">
     <title id="svgTitle">BrainTrain: two EEG gates that control a stroke orthosis</title>
-    <desc id="svgDesc">A simulated patient with a right-side stroke and a weak left hand imagines gripping. EEG from the two motor strips shows how much each side gets quieter. Trials are cleaned, a frequency band is chosen, and the first half of the trials sets two thresholds. Gate 1 checks that power on the stroke side dropped at least 1.5 standard deviations below its break-period average. Gate 2 checks that the laterality index is above zero and above the healthy-hand floor. The orthosis opens only if both gates pass.</desc>
+    <desc id="svgDesc">A simulated patient with a right-side stroke and a weak left hand imagines gripping. EEG from the two motor strips shows how far mu and beta power drops on each side. Trials are cleaned, a frequency band is chosen, and the first half of the trials sets two thresholds. Gate 1 checks that power on the stroke side dropped at least 1.5 standard deviations below its break-period average. Gate 2 checks that the laterality index is above zero and above the healthy-hand floor. The orthosis opens only if both gates pass.</desc>
     <defs>
       <marker id="ah-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#2b2a28" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
       <clipPath id="trClip"><rect id="trClipR" x="560" y="60" width="0" height="200"/></clipPath>
@@ -123,9 +123,9 @@ body.embed .caption{min-height:6.4em}
       <g id="g3">
         <rect id="p1" x="40" y="490" width="290" height="270" rx="8" fill="#fff" stroke="#d9cfbd" stroke-width="1.5"/>
         <text x="56" y="516" class="ft" font-size="14" font-weight="600" letter-spacing="1" fill="#2b2a28">GATE 1 · ERD</text>
-        <text x="56" y="535" class="fl" font-size="13" fill="#857d70">Did the stroke side get quieter?</text>
+        <text x="56" y="535" class="fl" font-size="13" fill="#857d70">Did stroke-side power drop?</text>
         <g id="d1"></g>
-        <text x="185" y="742" class="fl" font-size="12.5" fill="#857d70" text-anchor="middle">← quieter · power on the stroke side</text>
+        <text x="185" y="742" class="fl" font-size="12.5" fill="#857d70" text-anchor="middle">← bigger drop · power on the stroke side</text>
       </g>
       <g id="g4">
         <rect id="p2" x="360" y="490" width="290" height="270" rx="8" fill="#fff" stroke="#d9cfbd" stroke-width="1.5"/>
@@ -192,16 +192,16 @@ const CAL = [
   'I filter the EEG, drop outlier trials, and compare three frequency bands. The band whose laterality best separates imagery from break (the highest R²) on the healthy hand’s trials is the one used from here on.',
   'The clean trials are split in time order. The first half sets each person’s own thresholds: the weak hand’s break periods for Gate 1, and the healthy hand’s imagery for Gate 2. The second half is the test.'
 ];
-const INTRO = 'A patient with a right-side stroke imagines gripping with the weak left hand. Imagining a movement makes mu and beta rhythms over the motor cortex quieter, which is called event-related desynchronization (ERD). ';
-const A1 = 'Gate 1 asks whether the stroke side really responded: its power has to fall at least 1.5 standard deviations below this person’s break-period average. ';
+const INTRO = 'A patient with a right-side stroke imagines gripping with the weak left hand. Imagining a movement activates the motor cortex, which shows up in EEG as a drop in mu and beta power called event-related desynchronization (ERD). ';
+const A1 = 'Gate 1 looks for that power drop (ERD) on the stroke side: power has to fall at least 1.5 standard deviations below this person’s break-period average. ';
 const A2 = 'Gate 2 asks which side did the work. The laterality index (LI) has to be above 0, and no more than 1.5 standard deviations below this person’s healthy-hand average. ';
 const MODES = {
-  open: { p4: .3, p3: .78, tag: 'the stroke side gets quieter', caps: [INTRO + 'Here the stroke side responds most.', ...CAL, A1 + 'This trial clears it.', A2 + 'Here the stroke side did, so it passes.',
+  open: { p4: .3, p3: .78, tag: 'power drops most on the stroke side', caps: [INTRO + 'Here power drops most on the stroke side.', ...CAL, A1 + 'This trial clears it.', A2 + 'Here the stroke side did, so it passes.',
     'Both gates pass, so the orthosis opens the hand. The goal is to reward the injured pathway itself, so that practice can help rebuild it. I test the gates on recordings from a public dataset of 50 stroke patients; the trial drawn here is simulated.'] },
-  wrong: { p4: .45, p3: .2, tag: 'the healthy side gets even quieter', caps: [INTRO + 'Here both sides respond, but the healthy side responds more.', ...CAL, A1 + 'This trial clears it, so Gate 1 alone would have opened the hand.', A2 + 'Here the healthy side did most of it, so LI is negative and the gate fails.',
+  wrong: { p4: .45, p3: .2, tag: 'power drops even more on the healthy side', caps: [INTRO + 'Here power drops on both sides, but more on the healthy side.', ...CAL, A1 + 'This trial clears it, so Gate 1 alone would have opened the hand.', A2 + 'Here the healthy side did most of it, so LI is negative and the gate fails.',
     'The orthosis stays locked. The healthy side was compensating, and opening now would reward the wrong pathway. Catching that is why there’s a second gate.'] },
-  weak: { p4: .9, p3: 1.4, tag: 'the stroke side barely changes', caps: [INTRO + 'Here the stroke side barely changes.', ...CAL, A1 + 'This drop is too small, so the gate fails.', A2 + 'The balance looks right here, so Gate 2 passes on its own.',
-    'The orthosis stays locked. The balance between the two sides looked right, but the stroke side never really responded, and both gates have to pass.'] }
+  weak: { p4: .9, p3: 1.4, tag: 'stroke-side power barely drops', caps: [INTRO + 'Here stroke-side power barely drops.', ...CAL, A1 + 'This drop is too small, so the gate fails.', A2 + 'The balance looks right here, so Gate 2 passes on its own.',
+    'The orthosis stays locked. The balance between the two sides looked right, but stroke-side power never dropped enough, and both gates have to pass.'] }
 };
 for (const m of Object.values(MODES)) { m.li = (m.p3 - m.p4) / (m.p3 + m.p4); m.g1 = m.p4 <= CUT1; m.g2 = m.li > 0 && m.li >= CUT2; m.ok = m.g1 && m.g2; }
 let mode = 'open';
@@ -301,7 +301,7 @@ function render(t) {
   $('all').style.opacity = t < .3 ? t / .3 : t > T - .4 ? (T - t) / .4 : 1;
   const L = { g1: dim(t, 1, 1, S[5]), g1b: dim(t, 1, 1), g2: dim(t, 2, 3), g2b: dim(t, 2, 2), g3: dim(t, 3, 4, S[5]), g4: dim(t, 3, 5, S[5]), badges: clamp((t - S[2] + .3) / .3), g6: dim(t, 6, 6) };
   for (const k in L) $(k).setAttribute('opacity', L[k]);
-  // 1 imagine: an electrode grows as its side gets quieter (more ERD)
+  // 1 imagine: an electrode grows as power on its side drops (more ERD)
   const s = clamp((t - .6) / 5.6) * 8, live = t < S[1] ? ease((s - 2) / .9) * (1 - .6 * ease((s - 6) / .8)) : .4, glow = t >= S[5] ? 1 : live;
   $('trClipR').setAttribute('width', tx(s) - TX0); set($('head'), { x1: tx(s), x2: tx(s), opacity: s < 8 ? 1 : 0 });
   [[st4, M.p4], [st3, M.p3]].forEach(([g, p]) => { const e = clamp(1 - p) * glow; g.forEach(q => { set(q.halo, { r: 9 + 11 * e, opacity: .12 + .24 * e }); q.core.setAttribute('opacity', .3 + .7 * e); }); });
