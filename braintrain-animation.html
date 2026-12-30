@@ -123,14 +123,14 @@ body.embed .caption{min-height:6.4em}
       <g id="g3">
         <rect id="p1" x="40" y="490" width="290" height="270" rx="8" fill="#fff" stroke="#d9cfbd" stroke-width="1.5"/>
         <text x="56" y="516" class="ft" font-size="14" font-weight="600" letter-spacing="1" fill="#2b2a28">GATE 1 · ERD</text>
-        <text x="56" y="535" class="fl" font-size="13" fill="#857d70">Did stroke-side power drop?</text>
+        <text x="56" y="535" class="fl" font-size="12.5" fill="#857d70">Did stroke-side power drop relative to breaks?</text>
         <g id="d1"></g>
         <text x="185" y="742" class="fl" font-size="12.5" fill="#857d70" text-anchor="middle">← bigger drop · power on the stroke side</text>
       </g>
       <g id="g4">
         <rect id="p2" x="360" y="490" width="290" height="270" rx="8" fill="#fff" stroke="#d9cfbd" stroke-width="1.5"/>
         <text x="376" y="516" class="ft" font-size="14" font-weight="600" letter-spacing="1" fill="#2b2a28">GATE 2 · LATERALITY</text>
-        <text x="376" y="535" class="fl" font-size="13" fill="#857d70">Did the stroke side do the work?</text>
+        <text x="376" y="535" class="fl" font-size="12.5" fill="#857d70">Did the stroke side do more of the work?</text>
         <g id="d2"></g>
         <text x="505" y="742" class="fl" font-size="12.5" fill="#857d70" text-anchor="middle">LI = (healthy − stroke) / (healthy + stroke)</text>
       </g>
@@ -193,8 +193,8 @@ const CAL = [
   'The clean trials are split in time order. The first half sets each person’s own thresholds: the weak hand’s break periods for Gate 1, and the healthy hand’s imagery for Gate 2. The second half is the test.'
 ];
 const INTRO = 'A patient with a right-side stroke imagines gripping with the weak left hand. Imagining a movement activates the motor cortex, which shows up in EEG as a drop in mu and beta power called event-related desynchronization (ERD). ';
-const A1 = 'Gate 1 looks for that power drop (ERD) on the stroke side: power has to fall at least 1.5 standard deviations below this person’s break-period average. ';
-const A2 = 'Gate 2 asks which side did the work. The laterality index (LI) has to be above 0, and no more than 1.5 standard deviations below this person’s healthy-hand average. ';
+const A1 = 'Gate 1 asks whether stroke-side power dropped relative to the break periods (ERD). It has to fall at least 1.5 standard deviations below this person’s break average. ';
+const A2 = 'Gate 2 compares the two sides. The laterality index (LI) has to be above 0, meaning power dropped more on the stroke side than the healthy side, and no more than 1.5 standard deviations below this person’s healthy-hand average. ';
 const MODES = {
   open: { p4: .3, p3: .78, tag: 'power drops most on the stroke side', caps: [INTRO + 'Here power drops most on the stroke side.', ...CAL, A1 + 'This trial clears it.', A2 + 'Here the stroke side did, so it passes.',
     'Both gates pass, so the orthosis opens the hand. The goal is to reward the injured pathway itself, so that practice can help rebuild it. I test the gates on recordings from a public dataset of 50 stroke patients; the trial drawn here is simulated.'] },
@@ -257,7 +257,7 @@ const fly = (want, G, g, col) => clean.slice(0, nCal).filter(i => hands[i] === w
 const fl = [...fly(1, G1, A, C.sig), ...fly(0, G2, B, C.blue)];
 const mark = () => { const g = el('g', { opacity: 0 }, $('badges')); el('path', { d: 'M0 0L-8 -13H8Z', fill: C.ink }, g); const t = txt('this trial', { y: -19, class: 'fl', 'font-size': 13, 'font-weight': 600, fill: C.ink, 'text-anchor': 'middle' }, g); return { g, t }; };
 const m1 = mark(), m2 = mark();
-const badge = x => { const g = el('g', { opacity: 0 }, $('badges')), r = el('rect', { x: x - 62, y: 500, width: 62, height: 24, rx: 12 }, g), t = txt('', { x: x - 31, y: 517, class: 'ft', 'font-size': 13, 'font-weight': 600, 'letter-spacing': .8, fill: '#fff', 'text-anchor': 'middle' }, g); return { g, r, t }; };
+const badge = x => { const g = el('g', { opacity: 0 }, $('badges')), r = el('rect', { x: x - 58, y: 496, width: 58, height: 22, rx: 11 }, g), t = txt('', { x: x - 29, y: 512, class: 'ft', 'font-size': 13, 'font-weight': 600, 'letter-spacing': .8, fill: '#fff', 'text-anchor': 'middle' }, g); return { g, r, t }; };
 const b1 = badge(318), b2 = badge(638);
 
 // ================= stage 6: orthosis, seen from the side =================
